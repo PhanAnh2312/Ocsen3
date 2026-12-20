@@ -1,0 +1,4071 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Về Nhà Trước Bình Minh — 20 Màn Chơi</title>
+<style>
+  :root {
+    --bg-night: #0d1328;
+    --panel: rgba(18, 26, 52, 0.95);
+    --panel-border: rgba(167, 196, 255, 0.25);
+    --gold: #ffd470;
+    --mint: #7ef2c8;
+    --pink: #ff8fb8;
+    --lavender: #b79eff;
+    --text: #eef3ff;
+    --muted: #9eb0d8;
+    --danger: #ff6b7a;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at top, #1b2754 0%, #090e20 75%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 1100px;
+    max-height: 640px;
+    aspect-ratio: 16 / 9;
+    background: #0b1024;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(175,205,255,0.18);
+  }
+
+  @media (max-width: 960px), (max-height: 580px) {
+    #app {
+      max-width: 100vw;
+      max-height: 100vh;
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
+  canvas#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    inset: 0 0 auto 0;
+    padding: 10px 14px;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 5;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .pill {
+    background: rgba(12, 18, 38, 0.78);
+    border: 1px solid rgba(173, 200, 255, 0.25);
+    backdrop-filter: blur(6px);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .hud-btn {
+    background: rgba(18, 27, 56, 0.85);
+    border: 1px solid rgba(173, 200, 255, 0.3);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .hud-btn:hover { background: rgba(38, 54, 102, 0.92); }
+  .hud-btn:active { transform: scale(0.95); }
+
+  .dawn-wrap {
+    flex: 1;
+    min-width: 170px;
+    max-width: 340px;
+    background: rgba(12, 18, 38, 0.8);
+    border: 1px solid rgba(255, 212, 112, 0.35);
+    border-radius: 999px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dawn-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .dawn-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff7d6b 0%, #ffbe5c 45%, #7ef2c8 100%);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+  }
+
+  #buffBar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 24px;
+  }
+
+  .buff-chip {
+    background: rgba(19, 30, 62, 0.84);
+    border: 1px solid rgba(126, 242, 200, 0.45);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #e6fff6;
+    animation: popIn 0.2s ease-out;
+  }
+
+  .buff-chip.warn {
+    border-color: rgba(255, 190, 92, 0.7);
+    color: #fff1cc;
+  }
+
+  .buff-chip.outfit {
+    border-color: rgba(202, 158, 255, 0.65);
+    background: rgba(45, 26, 78, 0.86);
+    color: #f4e6ff;
+  }
+
+  #controlHint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 16, 36, 0.72);
+    border: 1px solid rgba(173, 200, 255, 0.22);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+    display: none;
+    z-index: 4;
+    white-space: nowrap;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 11, 26, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 20;
+  }
+  .overlay.active { display: flex; }
+
+  .card {
+    width: 100%;
+    max-width: 840px;
+    max-height: 94%;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 18px 20px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: fadeUp 0.22s ease-out;
+  }
+
+  .card.narrow { max-width: 490px; text-align: center; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .card-body {
+    overflow-y: auto;
+    padding-right: 4px;
+    flex: 1;
+  }
+
+  .card-body::-webkit-scrollbar { width: 6px; }
+  .card-body::-webkit-scrollbar-thumb {
+    background: rgba(167, 196, 255, 0.3);
+    border-radius: 999px;
+  }
+
+  h1.game-title {
+    margin: 0;
+    font-size: clamp(26px, 4.5vw, 40px);
+    background: linear-gradient(135deg, #fff6d6 0%, #ffd470 48%, #ffa7c4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.3px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    margin: 6px 0 16px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 13px;
+    padding: 10px 17px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+    color: #0e1428;
+    background: linear-gradient(135deg, #ffe08a, #ffb75e);
+    box-shadow: 0 6px 18px rgba(255, 190, 92, 0.25);
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .btn.secondary {
+    background: rgba(34, 48, 92, 0.9);
+    color: var(--text);
+    border: 1px solid rgba(167, 196, 255, 0.28);
+    box-shadow: none;
+  }
+
+  .btn.mint {
+    background: linear-gradient(135deg, #8df8d0, #4dd4ac);
+    color: #09211b;
+    box-shadow: 0 6px 18px rgba(126, 242, 200, 0.22);
+  }
+
+  .btn.purple {
+    background: linear-gradient(135deg, #d7b8ff, #9e75ff);
+    color: #1a0c36;
+    box-shadow: 0 6px 18px rgba(183, 158, 255, 0.28);
+  }
+
+  .btn.small {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    border-radius: 10px;
+  }
+
+  .stats-strip {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(167, 196, 255, 0.2);
+    border-radius: 12px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Chapters & Level Grid */
+  .chapter-block {
+    margin-bottom: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(167,196,255,0.16);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+
+  .chapter-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chapter-desc {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 620px) {
+    .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .lvl-btn {
+    background: rgba(26, 38, 78, 0.85);
+    border: 1px solid rgba(167,196,255,0.28);
+    border-radius: 12px;
+    padding: 9px 7px;
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .lvl-btn:hover:not(.locked) {
+    border-color: var(--gold);
+    background: rgba(42, 58, 114, 0.95);
+    transform: translateY(-2px);
+  }
+  .lvl-btn.locked {
+    opacity: 0.48;
+    background: rgba(16, 22, 46, 0.72);
+    border-style: dashed;
+    border-color: rgba(158, 176, 216, 0.3);
+  }
+  .lvl-btn.locked:hover {
+    opacity: 0.65;
+  }
+  .lvl-btn.completed {
+    border-color: rgba(126, 242, 200, 0.55);
+  }
+  .lvl-btn.current-next {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(255, 212, 112, 0.35);
+  }
+  .lvl-num { font-size: 13px; font-weight: 800; color: var(--gold); }
+  .lvl-btn.locked .lvl-num { color: var(--muted); }
+  .lvl-name { font-size: 11px; color: #dbe6ff; line-height: 1.2; min-height: 26px; display: flex; align-items: center; justify-content: center; }
+  .lvl-stars { font-size: 11px; letter-spacing: 0.5px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(167,196,255,0.22);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .tab-btn.active {
+    background: rgba(255, 212, 112, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .tab-btn.special-tab.active {
+    background: rgba(183, 158, 255, 0.22);
+    border-color: var(--lavender);
+    color: #e9dbff;
+  }
+
+  /* Guide entries */
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 10px;
+  }
+  .guide-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(167,196,255,0.18);
+    border-radius: 13px;
+    padding: 11px 12px;
+  }
+  .guide-item h4 {
+    margin: 0 0 5px;
+    font-size: 13.5px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .guide-tag {
+    font-size: 10.5px;
+    background: rgba(126,242,200,0.16);
+    color: var(--mint);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .guide-item p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #d7e2ff;
+  }
+
+  /* Shop / Wardrobe */
+  .wardrobe-layout {
+    display: grid;
+    grid-template-columns: 265px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .wardrobe-layout { grid-template-columns: 1fr; }
+  }
+  .preview-panel {
+    background: linear-gradient(180deg, rgba(30, 44, 92, 0.85), rgba(15, 22, 46, 0.95));
+    border: 1px solid rgba(167,196,255,0.24);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .preview-canvas-wrap {
+    background: radial-gradient(circle at 50% 45%, #263973, #0e1530);
+    border: 1px solid rgba(167,196,255,0.2);
+    border-radius: 12px;
+    padding: 6px;
+    position: relative;
+  }
+  .preview-canvas-wrap canvas {
+    width: 100%;
+    max-width: 220px;
+    height: 138px;
+    display: block;
+    margin: 0 auto;
+  }
+  .preview-mode-badge {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(10, 16, 36, 0.78);
+    color: var(--mint);
+    border: 1px solid rgba(126, 242, 200, 0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .item-info-box {
+    background: rgba(9, 14, 30, 0.55);
+    border: 1px solid rgba(167, 196, 255, 0.16);
+    border-radius: 12px;
+    padding: 10px 11px;
+    text-align: left;
+  }
+  .info-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .info-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .rarity-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .rar-common { background: rgba(158,176,216,0.2); color: #cfdcf7; }
+  .rar-rare { background: rgba(70,198,232,0.22); color: #8fe8ff; }
+  .rar-epic { background: rgba(183,158,255,0.25); color: #e2d1ff; }
+  .rar-legendary { background: rgba(255,196,92,0.28); color: #ffe08a; border: 1px solid rgba(255,212,112,0.45); }
+
+  .info-desc {
+    font-size: 12px;
+    color: #c8d6f5;
+    line-height: 1.42;
+    margin: 0 0 7px;
+  }
+  .info-effect {
+    font-size: 11.5px;
+    line-height: 1.4;
+    background: rgba(126, 242, 200, 0.11);
+    border: 1px solid rgba(126, 242, 200, 0.3);
+    border-radius: 9px;
+    padding: 6px 8px;
+    color: #d6fff0;
+  }
+  .info-effect.special-fx {
+    background: rgba(183, 158, 255, 0.15);
+    border-color: rgba(196, 166, 255, 0.45);
+    color: #f0e3ff;
+  }
+  .info-effect b { color: var(--gold); }
+
+  .cosmetic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 9px;
+  }
+  .cos-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(167,196,255,0.2);
+    border-radius: 13px;
+    padding: 10px 9px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .cos-card:hover { transform: translateY(-2px); border-color: rgba(255,212,112,0.55); }
+  .cos-card.selected {
+    border-color: var(--gold);
+    background: rgba(255, 212, 112, 0.11);
+    box-shadow: 0 0 0 1px rgba(255, 212, 112, 0.35);
+  }
+  .cos-card.equipped {
+    border-color: var(--mint);
+    background: rgba(126,242,200,0.12);
+  }
+  .cos-card.special-card {
+    background: linear-gradient(160deg, rgba(72, 46, 128, 0.32), rgba(26, 36, 74, 0.6));
+    border-color: rgba(195, 168, 255, 0.35);
+  }
+  .cos-card.special-card.selected {
+    border-color: #ffe08a;
+    background: linear-gradient(160deg, rgba(102, 66, 174, 0.44), rgba(45, 42, 86, 0.72));
+  }
+  .cos-swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    margin: 0 auto 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+  .cos-name { font-size: 12px; font-weight: 800; line-height: 1.25; }
+  .cos-short { font-size: 10.5px; color: var(--muted); line-height: 1.3; min-height: 26px; }
+  .cos-price { font-size: 11px; color: var(--gold); font-weight: 800; margin-top: auto; }
+  .fx-pill {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(183, 158, 255, 0.25);
+    color: #ebd9ff;
+  }
+
+  /* Result modal */
+  .big-stars { font-size: 36px; letter-spacing: 6px; margin: 6px 0; }
+  .unlock-banner {
+    background: rgba(126, 242, 200, 0.14);
+    border: 1px solid rgba(126, 242, 200, 0.45);
+    color: var(--mint);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 11px;
+    margin: 6px 0;
+    display: none;
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+    text-align: left;
+  }
+  .res-box {
+    background: rgba(255,255,255,0.06);
+    border-radius: 11px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+  }
+  .res-box b { color: var(--gold); display: block; font-size: 15px; margin-top: 2px; }
+
+  /* Toast */
+  #toast {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(19, 36, 68, 0.96);
+    border: 1px solid var(--mint);
+    color: #e6fff6;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 40;
+    white-space: nowrap;
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="hud-row">
+      <div class="hud-left">
+        <span class="pill" id="hudLevel">Màn 1</span>
+        <div class="dawn-wrap" title="Thời gian trước bình minh">
+          <span>🌅</span>
+          <div class="dawn-bar-bg"><div class="dawn-bar-fill" id="dawnFill"></div></div>
+          <span id="dawnText" style="font-size:12px;font-weight:700;min-width:34px;text-align:right">35s</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <span class="pill">💧 <span id="hudDew">0</span></span>
+        <span class="pill">⭐ <span id="hudScore">0</span></span>
+        <button class="hud-btn" id="btnGuideInGame" title="Sổ tay Bọ & Giải mã">📖</button>
+        <button class="hud-btn" id="btnSoundHud" title="Bật/tắt âm thanh">🔊</button>
+        <button class="hud-btn" id="btnPause" title="Tạm dừng">⏸</button>
+      </div>
+    </div>
+    <div id="buffBar"></div>
+  </div>
+
+  <div id="controlHint">Thả tay: Ốc bò tiến • Giữ chuột / chạm / phím Space: Rụt vào vỏ</div>
+
+  <!-- MAIN MENU -->
+  <div class="overlay active" id="menuOverlay">
+    <div class="card narrow" style="max-width:575px">
+      <div style="font-size:44px;margin-bottom:2px">🐌🌙🏡</div>
+      <h1 class="game-title">Về Nhà Trước Bình Minh</h1>
+      <p class="subtitle">Bản nâng cấp <b>20 Màn (4 Chương)</b> — 1 nút bấm (Thả tay bò / Giữ tay rụt vỏ). Vượt qua từng màn để mở khóa hành trình mới, ghé Cửa hàng sắm Vỏ Ốc, Mũ và <b>Trang Phục Đặc Biệt có hiệu ứng</b>!</p>
+      <div class="stats-strip">
+        <div class="stat-box">⭐ Sao: <span id="menuStars">0</span>/60</div>
+        <div class="stat-box">💧 Lá Sương: <span id="menuDew">0</span></div>
+        <div class="stat-box">🏁 Đã qua: <span id="menuCleared">0</span>/20</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btnContinue">▶ Bắt đầu Màn 1</button>
+        <button class="btn mint" id="btnLevels">🗺️ Chọn 20 Màn</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn purple" id="btnWardrobe">🏪 Cửa Hàng & Trang Phục ✨</button>
+        <button class="btn secondary" id="btnGuide">📖 Sổ tay Bọ & Giải mã</button>
+        <button class="btn secondary" id="btnSoundMenu">🔊 Âm thanh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div class="overlay" id="levelsOverlay">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 style="margin:0;font-size:20px;color:var(--gold)">🗺️ Lộ Trình 4 Chương (20 Màn)</h2>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">Hoàn thành từng màn để mở khóa màn tiếp theo (chơi xong Màn 1 mở khóa Màn 2...)</div>
+        </div>
+        <button class="btn secondary small" id="btnCloseLevels">✕ Đóng</button>
+      </div>
+      <div class="card-body" id="chaptersContainer"></div>
+    </div>
+  </div>
+
+  <!-- GUIDE / ENCYCLOPEDIA -->
+  <div class="overlay" id="guideOverlay">
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin:0;font-size:20px;color:var(--gold)">📖 Sổ tay Bọ & Giải mã</h2>
+        <button class="btn secondary small" id="btnCloseGuide">✕ Đóng</button>
+      </div>
+      <div class="tabs" id="guideTabs">
+        <button class="tab-btn active" data-tab="bugs">🐞 4 Loài Bọ Trợ Giúp</button>
+        <button class="tab-btn" data-tab="items">🌟 5 Vật Phẩm Chiến Thuật</button>
+        <button class="tab-btn" data-tab="mechanics">🧩 Cơ Chế & Kẻ Thù</button>
+      </div>
+      <div class="card-body" id="guideContent"></div>
+    </div>
+  </div>
+
+  <!-- SHOP / WARDROBE -->
+  <div class="overlay" id="wardrobeOverlay">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 style="margin:0;font-size:20px;color:var(--gold)">🏪 Cửa Hàng & Tủ Đồ Ốc Sên</h2>
+          <div style="font-size:12.5px;color:var(--mint);margin-top:2px">💧 Lá Sương hiện có: <b id="wardrobeDew">0</b> • Chọn vật phẩm để xem mô tả, hiệu ứng & thử đồ trực tiếp!</div>
+        </div>
+        <button class="btn secondary small" id="btnCloseWardrobe">✕ Đóng</button>
+      </div>
+      <div class="tabs" id="wardrobeTabs">
+        <button class="tab-btn active" data-wtab="shells">🐚 Vỏ Ốc (7)</button>
+        <button class="tab-btn" data-wtab="hats">🎩 Mũ (7)</button>
+        <button class="tab-btn special-tab" data-wtab="outfits">✨ Trang Phục Đặc Biệt (5)</button>
+      </div>
+      <div class="card-body">
+        <div class="wardrobe-layout">
+          <div class="preview-panel">
+            <div class="preview-canvas-wrap">
+              <span class="preview-mode-badge" id="previewBadge">Đang mặc</span>
+              <canvas id="previewCanvas" width="240" height="150"></canvas>
+            </div>
+            <div class="item-info-box">
+              <div class="info-top">
+                <span class="info-name" id="infoName">Vỏ Gỗ Tự Nhiên</span>
+                <span class="rarity-badge rar-common" id="infoRarity">Cơ bản</span>
+              </div>
+              <p class="info-desc" id="infoDesc"></p>
+              <div class="info-effect" id="infoEffect"></div>
+            </div>
+            <button class="btn" id="btnShopAction" style="width:100%">✓ Đang trang bị</button>
+            <div id="equippedSummary" style="font-size:11px;color:var(--muted);text-align:center;line-height:1.4"></div>
+          </div>
+          <div class="cosmetic-grid" id="cosmeticGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="card narrow">
+      <h2 style="margin:0 0 8px;color:var(--gold)">⏸ Tạm Dừng</h2>
+      <p id="pauseSub" style="margin:0 0 16px;color:var(--muted);font-size:13.5px"></p>
+      <div class="btn-row">
+        <button class="btn" id="btnResume">▶ Tiếp tục</button>
+        <button class="btn secondary" id="btnRestartPause">↻ Chơi lại màn</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnGuidePause">📖 Sổ tay</button>
+        <button class="btn secondary" id="btnMenuPause">🏠 Menu chính</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN MODAL -->
+  <div class="overlay" id="winOverlay">
+    <div class="card narrow">
+      <div style="font-size:38px">🏡✨</div>
+      <h2 style="margin:2px 0;color:var(--mint)" id="winTitle">Về Nhà An Toàn!</h2>
+      <div class="big-stars" id="winStars">⭐⭐⭐</div>
+      <p id="winSub" style="margin:4px 0 6px;color:var(--muted);font-size:13px"></p>
+      <div class="unlock-banner" id="unlockBanner"></div>
+      <div class="result-grid">
+        <div class="res-box">Điểm số<b id="winScore">0</b></div>
+        <div class="res-box">Thời gian còn<b id="winTime">0s</b></div>
+        <div class="res-box">Lá Sương nhận<b id="winDew">+0 💧</b></div>
+        <div class="res-box">Sao Rơi & Bọ giúp<b id="winBonus">0</b></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btnNextLevel">➡ Màn tiếp theo</button>
+        <button class="btn mint" id="btnShare">📋 Khoe thành tích</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary small" id="btnReplayWin">↻ Chơi lại</button>
+        <button class="btn secondary small" id="btnLevelsWin">🗺️ Chọn màn</button>
+        <button class="btn secondary small" id="btnMenuWin">🏠 Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOSE MODAL -->
+  <div class="overlay" id="loseOverlay">
+    <div class="card narrow">
+      <div style="font-size:40px" id="loseIcon">🦉</div>
+      <h2 style="margin:4px 0;color:var(--danger)" id="loseTitle">Bị Phát Hiện!</h2>
+      <p id="loseReason" style="margin:6px 0 14px;color:var(--muted);font-size:13.5px;line-height:1.45"></p>
+      <div class="btn-row">
+        <button class="btn" id="btnRetry">↻ Thử lại ngay (Space)</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary small" id="btnGuideLose">📖 Xem mẹo giải mã</button>
+        <button class="btn secondary small" id="btnLevelsLose">🗺️ Chọn màn</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // 1. SHOP CATALOG: 7 SHELLS, 7 HATS, 5 SPECIAL OUTFITS WITH EFFECTS
+  // =========================================================
+  const RARITY_CLASS = {
+    'Cơ bản': 'rar-common',
+    'Hiếm': 'rar-rare',
+    'Sử thi': 'rar-epic',
+    'Huyền thoại': 'rar-legendary'
+  };
+
+  const SHELLS = [
+    {
+      id: 'classic', name: 'Vỏ Gỗ Tự Nhiên', price: 0, rarity: 'Cơ bản',
+      base: '#c48148', spiral: '#7d4720', rim: '#e8b47c', glow: null,
+      short: 'Mộc mạc & bền bỉ',
+      desc: 'Chiếc vỏ nâu ấm áp đồng hành cùng ốc sên từ đêm đầu tiên rời khu vườn.',
+      effect: 'Thẩm mỹ cổ điển — gọn nhẹ, dễ nhận diện trong mọi địa hình.'
+    },
+    {
+      id: 'amber', name: 'Vỏ Hổ Phách', price: 5, rarity: 'Cơ bản',
+      base: '#e89b2d', spiral: '#8f470c', rim: '#ffe082', glow: 'rgba(255,193,71,0.38)',
+      short: 'Ánh mật ong vàng ấm',
+      desc: 'Kết tinh từ nhựa thông cổ thụ, ánh lên sắc vàng mật ong óng ánh dưới trăng.',
+      effect: 'Tỏa vầng sáng vàng dịu quanh vỏ khi di chuyển trong đêm.'
+    },
+    {
+      id: 'coral', name: 'Vỏ San Hô', price: 10, rarity: 'Hiếm',
+      base: '#f0718d', spiral: '#9e2b4b', rim: '#ffc2d1', glow: 'rgba(255,126,158,0.35)',
+      short: 'Sắc hồng biển đêm',
+      desc: 'Mang hơi thở của rặng san hô hồng mềm mại, nổi bật giữa tán lá xanh thẫm.',
+      effect: 'Tỏa ánh hồng nhẹ nhàng, cực hợp với các màn Cổng Hoa.'
+    },
+    {
+      id: 'crystal', name: 'Vỏ Pha Lê Xanh', price: 16, rarity: 'Hiếm',
+      base: '#46c6e8', spiral: '#1b6d96', rim: '#c4f5ff', glow: 'rgba(92,225,255,0.45)',
+      short: 'Trong suốt tựa sương mai',
+      desc: 'Đẽo gọt từ giọt sương đêm hóa băng, phản chiếu lấp lánh như mặt hồ ánh trăng.',
+      effect: 'Hào quang xanh băng mát mắt giúp dễ canh vị trí ốc trên Vũng Trơn.'
+    },
+    {
+      id: 'neon', name: 'Vỏ Dạ Quang', price: 22, rarity: 'Hiếm',
+      base: '#46e0a8', spiral: '#15755c', rim: '#baffea', glow: 'rgba(102,255,204,0.52)',
+      short: 'Phát sáng rực trong tối',
+      desc: 'Lấy cảm hứng từ loài nấm phát quang sâu trong rừng rậm về khuya.',
+      effect: 'Phát sáng ngọc bích mạnh mẽ, nổi bật rõ nét trong màn Sương Mù.'
+    },
+    {
+      id: 'moonjade', name: 'Vỏ Ngọc Trăng', price: 30, rarity: 'Sử thi',
+      base: '#b9a7ff', spiral: '#52409e', rim: '#f3edff', glow: 'rgba(195,178,255,0.62)',
+      short: 'Hào quang ánh trăng tím',
+      desc: 'Chế tác từ mảnh ngọc rơi xuống từ vầng trăng khuyết, lung linh huyền ảo.',
+      effect: 'Tỏa quầng sáng ánh trăng tím bạc và ánh sao nhỏ quanh viền vỏ.'
+    },
+    {
+      id: 'dawn', name: 'Vỏ Bình Minh', price: 40, rarity: 'Huyền thoại',
+      base: '#ff9666', spiral: '#b53c6e', rim: '#fff0a6', glow: 'rgba(255,205,112,0.72)',
+      short: 'Rực rỡ tia nắng đầu ngày',
+      desc: 'Biểu tượng của những chú ốc đã chinh phục khu rừng đêm và đón nắng sớm mai.',
+      effect: 'Ánh ráng hồng-vàng rực rỡ tỏa sáng nổi bật trên mái nhà bình minh.'
+    }
+  ];
+
+  const HATS = [
+    {
+      id: 'none', name: 'Không đội mũ', price: 0, rarity: 'Cơ bản', icon: '🚫',
+      short: 'Tối giản gọn gàng',
+      desc: 'Để lộ trọn vẹn đường xoắn ốc tinh tế trên đỉnh chiếc vỏ.',
+      effect: 'Không đội phụ kiện trên đầu vỏ.'
+    },
+    {
+      id: 'leaf', name: 'Lá Non', price: 4, rarity: 'Cơ bản', icon: '🌱',
+      short: 'Mầm xanh tươi tắn',
+      desc: 'Một chồi lá non mới nhú rung rinh theo từng nhịp bò chậm rãi.',
+      effect: 'Phong cách vườn đêm dễ thương, ngụy trang cùng tán lá.'
+    },
+    {
+      id: 'mushroom', name: 'Nấm Đỏ Nhỏ', price: 9, rarity: 'Cơ bản', icon: '🍄',
+      short: 'Mũ nấm chấm bi trắng',
+      desc: 'Chiếc mũ nấm đỏ chấm bi giống hệt những đệm nấm bật trong rừng.',
+      effect: 'Nổi bật sắc đỏ tươi tắn mỗi khi bật nhảy trên không.'
+    },
+    {
+      id: 'flower', name: 'Vương Miện Hoa', price: 15, rarity: 'Hiếm', icon: '🌸',
+      short: 'Kết từ hoa vườn đêm',
+      desc: 'Vòng hoa ba sắc hồng - vàng thơm ngát nở rộ suốt đêm thanh vắng.',
+      effect: 'Tôn vẻ duyên dáng cho ốc sên khi vượt qua các Cổng Hoa.'
+    },
+    {
+      id: 'straw', name: 'Mũ Rơm Nhỏ', price: 20, rarity: 'Hiếm', icon: '👒',
+      short: 'Phong cách lữ khách',
+      desc: 'Chiếc mũ rơm có ruy-băng đỏ dành cho nhà thám hiểm thích ngao du.',
+      effect: 'Tạo dáng lữ khách phiêu lưu cực ngầu trên mọi cung đường.'
+    },
+    {
+      id: 'witch', name: 'Mũ Phù Thủy Đêm', price: 28, rarity: 'Sử thi', icon: '🧙',
+      short: 'Mũ chóp nhọn huyền bí',
+      desc: 'Chiếc mũ phù thủy tím sẫm viền vàng của bậc thầy giải mã màn đêm.',
+      effect: 'Lấp lánh bụi phép nhẹ quanh chóp mũ khi di chuyển.'
+    },
+    {
+      id: 'firefly_halo', name: 'Vòng Đom Đóm', price: 38, rarity: 'Huyền thoại', icon: '✨',
+      short: '3 đom đóm bay quanh đầu',
+      desc: 'Ba chú đom đóm tí hon kết thành vòng hào quang xoay tròn trên đỉnh vỏ.',
+      effect: 'Hiệu ứng động: 3 đom đóm tự bay xoay liên tục quanh đỉnh vỏ ốc!'
+    }
+  ];
+
+  const OUTFITS = [
+    {
+      id: 'none', name: 'Trang Phục Mặc Định', price: 0, rarity: 'Cơ bản', icon: '🐌',
+      swatchBg: 'linear-gradient(135deg, #3c4d7a, #232f52)',
+      short: 'Không có hiệu ứng bổ sung',
+      desc: 'Chơi ở trạng thái thuần túy nhất để thử thách kỹ năng 1 nút bấm nguyên bản.',
+      effect: 'Không kích hoạt hiệu ứng trang phục đặc biệt.',
+      hudLabel: ''
+    },
+    {
+      id: 'starlight', name: 'Bộ Vệ Binh Ánh Sao', price: 30, rarity: 'Hiếm', icon: '🌟',
+      swatchBg: 'linear-gradient(135deg, #2e4394, #ffd470)',
+      short: '+25% điểm & hút vật phẩm',
+      desc: 'Áo choàng tinh tú dệt từ ánh sao đêm, rắc dải bụi sao vàng lấp lánh sau mỗi bước bò.',
+      effect: '✨ Hiệu ứng: Dải bụi sao vàng • Tăng +25% điểm cuối màn & mở rộng bán kính nhặt vật phẩm (+18px).',
+      hudLabel: '🌟 Vệ Binh Ánh Sao (+25%đ & Hút vật phẩm)'
+    },
+    {
+      id: 'dreammoth', name: 'Bộ Giấc Mơ Bướm Đêm', price: 42, rarity: 'Sử thi', icon: '🦋',
+      swatchBg: 'linear-gradient(135deg, #5c3a9e, #c89eff)',
+      short: '+3s bình minh & Mèo ngủ lâu',
+      desc: 'Đôi cánh bướm đêm phát sáng vỗ nhịp dịu dàng kèm hạt phấn tím lung linh quanh vỏ.',
+      effect: '✨ Hiệu ứng: Cánh bướm phát sáng & phấn tím • +3 giây bình minh đầu mỗi màn & Mèo ngủ sâu thêm +2.5 giây.',
+      hudLabel: '🦋 Giấc Mơ Bướm (+3s & Mèo ngủ lâu)'
+    },
+    {
+      id: 'voltbeetle', name: 'Bộ Giáp Tia Chớp', price: 55, rarity: 'Sử thi', icon: '⚡',
+      swatchBg: 'linear-gradient(135deg, #1a6978, #6effdc)',
+      short: '+12% tốc độ & Lướt Bọ lâu hơn',
+      desc: 'Bộ giáp ánh kim tích điện từ Bọ Cánh Cứng Lực Sĩ, phóng tia điện xanh mỗi khi rụt vỏ hoặc lướt.',
+      effect: '✨ Hiệu ứng: Giáp điện & tia chớp xanh • Tăng +12% tốc độ bò & kéo dài cú húc Bọ Cánh Cứng thêm +0.5 giây.',
+      hudLabel: '⚡ Giáp Tia Chớp (+12% tốc & Lướt lâu)'
+    },
+    {
+      id: 'sakura', name: 'Bộ Hoa Anh Đào Gió Đêm', price: 68, rarity: 'Sử thi', icon: '🌸',
+      swatchBg: 'linear-gradient(135deg, #a83b6d, #ffc2db)',
+      short: 'Đè đá +35% & giảm trượt 40%',
+      desc: 'Vòng hoa anh đào tỏa hào quang hồng dịu, thả cánh hoa bay lả tả theo bước chân ốc.',
+      effect: '✨ Hiệu ứng: Cánh hoa anh đào rơi • Đè Phiến Đá mở Cổng Hoa nhanh hơn +35% & giảm 40% trượt trên Vũng Trơn.',
+      hudLabel: '🌸 Anh Đào Đêm (Đè đá +35% & Bám vũng)'
+    },
+    {
+      id: 'dawnherald', name: 'Bộ Sứ Giả Bình Minh', price: 88, rarity: 'Huyền thoại', icon: '🌅',
+      swatchBg: 'linear-gradient(135deg, #ff7a6b, #ffe47a)',
+      short: 'Sẵn 1 Chuông + Soi Sương +1💧',
+      desc: 'Trang phục huyền thoại mang đôi cánh nắng mai và hào quang bình minh xoay rực rỡ.',
+      effect: '✨ Hiệu ứng: Hào quang bình minh & cánh nắng • Khởi đầu có sẵn 1 🔔 Chuông Gió, tăng +20% tầm nhìn Sương Mù & thưởng +1 💧 mỗi khi thắng màn!',
+      hudLabel: '🌅 Sứ Giả Bình Minh (Sẵn Chuông • +Sáng • +1💧)'
+    }
+  ];
+
+  const GUIDE_DATA = {
+    bugs: [
+      { title: '✨ Đom Đóm Dẫn Đường', tag: 'Từ Màn 2', desc: 'Chạm vào để nó bay phía trước: mở rộng vòng sáng xuyên Sương Mù và cho thêm thời gian phản xạ báo hiệu Chim Cú.' },
+      { title: '🐞 Bọ Rùa Kiên Cường', tag: 'Từ Màn 4', desc: 'Đi cạnh vỏ ốc: chặn hộ 1 đòn nguy hiểm (gai, cú hoặc mèo) và tăng tốc độ kích hoạt Phiến Đá Rêu gần gấp đôi.' },
+      { title: '🪲 Bọ Cánh Cứng Lực Sĩ', tag: 'Từ Màn 8', desc: 'Giữ tay (rụt vỏ) ngay trước mặt nó để được húc đẩy lướt nhanh trong vỏ, xuyên qua Gió Ngược, Chim Cú và ánh mắt Mèo!' },
+      { title: '🦋 Bướm Đêm Ngủ Say', tag: 'Từ Màn 14', desc: 'Bò ngang (không rụt vỏ) để đánh thức: rắc phấn ngủ ru Mèo Rình ngủ sâu trong 8.5 giây và kéo lùi thanh bình minh thêm +5 giây.' }
+    ],
+    items: [
+      { title: '💧 Lá Sương', tag: 'Tiền tệ', desc: 'Thu thập trên đường để ghé Cửa Hàng đổi 7 loại Vỏ Ốc, 7 loại Mũ và 5 Bộ Trang Phục Đặc Biệt có hiệu ứng.' },
+      { title: '⏳ Giọt Trăng Bạc', tag: '+5 Giây', desc: 'Kéo lùi đồng hồ bình minh thêm +5 giây giúp bạn có thêm thời gian canh nhịp và giải đố.' },
+      { title: '🍯 Mật Hoa Dẻo', tag: '7 Giây', desc: 'Trong 7 giây, ốc bám chặt đất trên Vũng Nước Trơn (mất quán tính trượt) và kháng hoàn toàn Gió Ngược.' },
+      { title: '🔔 Chuông Gió Nhỏ', tag: 'Bảo hộ Cú', desc: 'Tích trữ 1 lần bảo hộ — tự động vang tiếng chuông xua đuổi hoàn toàn đợt Chim Cú kế tiếp (kể cả Song Cú) bay vọt lên cao.' },
+      { title: '🌟 Mảnh Sao Rơi', tag: '+250đ & +2💧', desc: 'Đặt ở vị trí hiểm hóc (trên cung nhảy nấm hoặc sát bụi gai), thưởng ngay +250 điểm & +2 Lá Sương.' },
+      { title: '✨ Trang Phục Đặc Biệt', tag: 'Cửa Hàng', desc: '5 bộ trang phục đặc biệt trong Cửa Hàng vừa tạo hiệu ứng ánh sáng/cánh/hoa tuyệt đẹp vừa cộng kỹ năng hỗ trợ thực chiến!' }
+    ],
+    mechanics: [
+      { title: '🪨 Phiến Đá Rêu & 🌸 Cổng Hoa', tag: 'Giải đố', desc: 'Dừng và rụt vỏ đè lên Phiến Đá để mở Cổng Hoa phía trước (nhanh gần gấp đôi khi có Bọ Rùa). Nếu lỡ bò qua đá, giữ lâu ngay trước cổng vẫn cậy mở được!' },
+      { title: '🌿 Tán Lá Che', tag: 'Ẩn nấp Cú', desc: 'Khi ở dưới Tán Lá, Chim Cú không thấy bạn kể cả lúc đang bò. Tuy nhiên Mèo Rình ở tầm thấp vẫn nhìn xuyên qua tán lá!' },
+      { title: '🍄 Đệm Nấm Bật', tag: 'Nhảy qua gai', desc: 'Bò lên nấm để bật vọt qua bãi gai rộng và ăn Sao Rơi trên không. Nếu cú sắp lao tới, giữ rụt vỏ chờ ngay trên nấm rồi mới thả tay bật nhảy!' },
+      { title: '🦉×2 Song Cú & 🦉? Cú Giả Đòn', tag: 'Đọc vị Cú', desc: 'Song Cú (2 tiếng hú) lao 2 lượt liên tiếp — đừng vội thả tay sau lượt 1. Cú Giả Đòn (bóng tím mờ) lượt 1 bay cao vô hại (cứ bò tiếp!), lượt 2 sau ~1s mới lao thật.' },
+      { title: '🐱 Mèo Rình & 🌫️ Sương Mù', tag: 'Chương 3+', desc: 'Mèo Rình quét sát mặt đất xuyên Tán Lá — cần rụt vỏ, lướt Bọ Cánh Cứng hoặc ru ngủ bằng Bướm Đêm. Sương Mù giảm tầm nhìn, hãy đón Đom Đóm để soi đường.' },
+      { title: '💧 Vũng Trơn & 💨 Gió', tag: 'Vật lý', desc: 'Vũng Trơn khiến vỏ trượt theo quán tính (dùng để trượt lên Phiến Đá hoặc ăn Mật Hoa). Gió Ngược đẩy lùi khi bò; Gió Thuận tăng tốc mạnh, nhớ rụt vỏ phanh trước bụi gai!' }
+    ]
+  };
+
+  // =========================================================
+  // 2. SAVE / LOAD + STRICT SEQUENTIAL LEVEL UNLOCKING
+  // =========================================================
+  const SAVE_KEY = 've_nha_truoc_binh_minh_v20';
+  const LEGACY_KEYS = ['ve_nha_truoc_binh_minh_save', 've_nha_truoc_binh_minh', 'snail_dawn_save', 'vntbm_save'];
+
+  function computeUnlockedLevel(starsObj) {
+    // Strictly sequential: Level 1 is unlocked by default;
+    // Level 2 ONLY unlocks after Level 1 is completed (stars["1"] >= 1), and so on!
+    let highest = 1;
+    for (let i = 1; i < 20; i++) {
+      if ((starsObj[String(i)] || 0) >= 1) {
+        highest = i + 1;
+      } else {
+        break;
+      }
+    }
+    return highest;
+  }
+
+  function defaultSave() {
+    return {
+      dew: 0,
+      unlockedLevel: 1,
+      stars: {},
+      bestScores: {},
+      ownedShells: ['classic'],
+      ownedHats: ['none'],
+      ownedOutfits: ['none'],
+      shell: 'classic',
+      hat: 'none',
+      outfit: 'none',
+      sound: true
+    };
+  }
+
+  function loadSave() {
+    let data = defaultSave();
+    try {
+      for (const lk of LEGACY_KEYS) {
+        const raw = localStorage.getItem(lk);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.dew === 'number') data.dew = Math.max(data.dew, parsed.dew);
+          if (typeof parsed.dewLeaves === 'number') data.dew = Math.max(data.dew, parsed.dewLeaves);
+          if (parsed.stars && typeof parsed.stars === 'object') Object.assign(data.stars, parsed.stars);
+          if (Array.isArray(parsed.ownedShells)) data.ownedShells = Array.from(new Set([...data.ownedShells, ...parsed.ownedShells]));
+          if (Array.isArray(parsed.ownedHats)) data.ownedHats = Array.from(new Set([...data.ownedHats, ...parsed.ownedHats]));
+        }
+      }
+      const curRaw = localStorage.getItem(SAVE_KEY);
+      if (curRaw) {
+        const cur = JSON.parse(curRaw);
+        data = { ...data, ...cur };
+        data.stars = { ...data.stars, ...(cur.stars || {}) };
+        data.bestScores = { ...(cur.bestScores || {}) };
+        data.ownedShells = Array.from(new Set(['classic', ...(cur.ownedShells || [])]));
+        data.ownedHats = Array.from(new Set(['none', ...(cur.ownedHats || [])]));
+        data.ownedOutfits = Array.from(new Set(['none', ...(cur.ownedOutfits || [])]));
+        if (!data.outfit || !OUTFITS.some(o => o.id === data.outfit)) data.outfit = 'none';
+      }
+    } catch (e) { /* ignore storage errors */ }
+
+    // Enforce strict sequential unlocking based on actually completed levels
+    data.unlockedLevel = computeUnlockedLevel(data.stars);
+    delete data.unlockAllTest;
+    return data;
+  }
+
+  let save = loadSave();
+
+  function persistSave() {
+    save.unlockedLevel = computeUnlockedLevel(save.stars);
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    } catch (e) { /* ignore */ }
+  }
+
+  // =========================================================
+  // 3. WEB AUDIO SYNTHESIZER
+  // =========================================================
+  const AudioFX = (() => {
+    let ctx = null;
+    function ensure() {
+      if (!save.sound) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const t0 = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    return {
+      shellIn() { tone(320, 0.1, 'triangle', 0.11, 180); },
+      shellOut() { tone(240, 0.1, 'sine', 0.09, 380); },
+      locked() { tone(190, 0.12, 'triangle', 0.1, 140); },
+      dew() { tone(660, 0.12, 'sine', 0.11, 880); },
+      star() { tone(587, 0.12, 'triangle', 0.14, 880, 0); tone(880, 0.18, 'sine', 0.14, 1175, 0.09); },
+      time() { tone(523, 0.14, 'sine', 0.12, 784, 0); tone(784, 0.2, 'sine', 0.1, 1046, 0.1); },
+      honey() { tone(340, 0.18, 'sine', 0.12, 520); },
+      chime() {
+        tone(1046, 0.35, 'sine', 0.13, 1046, 0);
+        tone(1318, 0.35, 'sine', 0.11, 1318, 0.08);
+        tone(1568, 0.45, 'sine', 0.12, 1568, 0.16);
+      },
+      owlNormal() { tone(440, 0.24, 'sine', 0.16, 330); },
+      owlTwin() { tone(490, 0.16, 'sine', 0.16, 360, 0); tone(520, 0.18, 'sine', 0.16, 350, 0.2); },
+      owlFeint() { tone(620, 0.26, 'triangle', 0.12, 410, 0); tone(460, 0.22, 'sine', 0.1, 560, 0.18); },
+      catWarn() { tone(260, 0.22, 'sawtooth', 0.07, 175); tone(390, 0.16, 'triangle', 0.08, 220, 0.14); },
+      boing() { tone(210, 0.26, 'sine', 0.16, 620); },
+      beetleDash() { tone(160, 0.24, 'sawtooth', 0.12, 460); tone(320, 0.18, 'triangle', 0.12, 580, 0.06); },
+      mothSleep() {
+        [659, 587, 523, 440].forEach((f, i) => tone(f, 0.24, 'sine', 0.09, f * 0.96, i * 0.09));
+      },
+      ladybugBlock() { tone(440, 0.12, 'square', 0.1, 660, 0); tone(660, 0.22, 'triangle', 0.14, 880, 0.08); },
+      gateOpen() {
+        [392, 494, 587, 784].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, f, i * 0.07));
+      },
+      bugJoin() { tone(520, 0.12, 'sine', 0.12, 740); },
+      hit() { tone(210, 0.3, 'sawtooth', 0.15, 85); },
+      win() {
+        [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.26, 'triangle', 0.14, f, i * 0.1));
+      }
+    };
+  })();
+
+  // =========================================================
+  // 4. CHAPTERS & 20 HANDCRAFTED LEVELS
+  // =========================================================
+  const CHAPTERS = [
+    { id: 1, name: 'Ch.1 – Vườn Đêm', desc: 'Tán Lá Che, Đom Đóm, Gai Hoa Hồng, Bọ Rùa & Cổng Hoa', theme: 'garden' },
+    { id: 2, name: 'Ch.2 – Hồ & Gió', desc: 'Vũng Trơn, Mật Hoa, Song Cú, Gió Ngược, Bọ Cánh Cứng & Đệm Nấm', theme: 'lake' },
+    { id: 3, name: 'Ch.3 – Mèo & Sương', desc: 'Mèo Rình xuyên tán lá, Sương Mù, Cú Giả Đòn, Bướm Đêm & Gió Thuận', theme: 'mist' },
+    { id: 4, name: 'Ch.4 – Bình Minh', desc: 'Kết hợp đa cơ chế & Màn kết Bình Minh Trên Mái Nhà', theme: 'dawn' }
+  ];
+
+  const can = (x, w) => ({ x, w });
+  const thorn = (x, w = 48, phase = 0) => ({ type: 'cycle', x, w, phase });
+  const pit = (x, w = 132) => ({ type: 'pit', x, w });
+  const puddle = (x, w) => ({ x, w });
+  const gate = (plateX, gateX) => ({ plateX, gateX });
+  const mush = (x) => ({ x });
+  const bug = (type, x) => ({ type, x });
+  const item = (type, x, yOff = 0) => ({ type, x, yOff });
+
+  const LEVELS = [
+    // ================= CHAPTER 1: VƯỜN ĐÊM =================
+    {
+      id: 1, chapter: 1, name: 'Đêm Đầu Tiên',
+      tip: 'Thả tay để bò • Giữ tay để rụt vỏ tránh Chim Cú • Dưới Tán Lá 🌿 Cú không thấy bạn!',
+      length: 2300, time: 38,
+      owl: { interval: 5.8, types: ['normal'] },
+      canopies: [can(520, 220), can(1240, 240), can(1760, 210)],
+      thorns: [], puddles: [], gates: [], mushrooms: [], bugs: [],
+      items: [item('dew', 360), item('dew', 630), item('dew', 1020), item('dew', 1360), item('moon', 1580), item('dew', 1900)]
+    },
+    {
+      id: 2, chapter: 1, name: 'Ánh Sáng Đom Đóm',
+      tip: 'Chạm ✨ Đom Đóm để nó bay trước dẫn đường và tăng thời gian báo hiệu Chim Cú!',
+      length: 2650, time: 40,
+      owl: { interval: 5.0, types: ['normal'] },
+      canopies: [can(760, 200), can(1520, 210), can(2100, 190)],
+      thorns: [], puddles: [], gates: [], mushrooms: [],
+      bugs: [bug('firefly', 380)],
+      items: [item('dew', 520), item('dew', 860), item('moon', 1180), item('dew', 1620), item('chime', 1860), item('dew', 2220)]
+    },
+    {
+      id: 3, chapter: 1, name: 'Bụi Gai Hoa Hồng',
+      tip: 'Gai Hoa Hồng mọc theo nhịp — rụt vỏ chờ gai thu lại rồi bò qua! Ăn 🌟 Sao Rơi gần gai để nhận +250đ.',
+      length: 2800, time: 44,
+      owl: { interval: 5.2, types: ['normal'] },
+      canopies: [can(920, 210), can(1820, 220)],
+      thorns: [thorn(620, 50, 0), thorn(1260, 54, 1.4), thorn(1560, 54, 2.7), thorn(2220, 56, 0.7)],
+      puddles: [], gates: [], mushrooms: [],
+      bugs: [bug('firefly', 330)],
+      items: [item('dew', 480), item('star', 645, -18), item('chime', 1040), item('dew', 1410), item('moon', 1920), item('star', 2248, -18), item('dew', 2460)]
+    },
+    {
+      id: 4, chapter: 1, name: 'Người Bạn Bọ Rùa',
+      tip: 'Đón 🐞 Bọ Rùa Kiên Cường đi cùng: chặn hộ 1 đòn (gai hoặc cú) giúp bạn tự tin vượt bẫy!',
+      length: 3000, time: 45,
+      owl: { interval: 4.8, types: ['normal'] },
+      canopies: [can(720, 200), can(1580, 200), can(2380, 200)],
+      thorns: [thorn(1060, 56, 0.5), thorn(1340, 56, 2.0), thorn(1920, 58, 1.1), thorn(2180, 56, 2.8)],
+      puddles: [], gates: [], mushrooms: [],
+      bugs: [bug('ladybug', 390), bug('ladybug', 1720)],
+      items: [item('dew', 560), item('dew', 820), item('star', 1088, -18), item('moon', 1480), item('dew', 2050), item('chime', 2480)]
+    },
+    {
+      id: 5, chapter: 1, name: 'Cổng Hoa Đêm',
+      tip: 'Giữ tay (rụt vỏ) đè lên 🪨 Phiến Đá Rêu để mở 🌸 Cổng Hoa! Bọ Rùa giúp mở nhanh gần gấp đôi.',
+      length: 3250, time: 52,
+      owl: { interval: 5.0, types: ['normal'] },
+      canopies: [can(1120, 200), can(2160, 210)],
+      thorns: [thorn(1480, 54, 0.6), thorn(2680, 56, 1.9)],
+      puddles: [],
+      gates: [gate(720, 960), gate(1820, 2040)],
+      mushrooms: [],
+      bugs: [bug('ladybug', 420), bug('firefly', 1240)],
+      items: [item('dew', 560), item('dew', 1040), item('star', 1506, -18), item('moon', 1680), item('chime', 2280), item('dew', 2520), item('dew', 2860)]
+    },
+
+    // ================= CHAPTER 2: HỒ & GIÓ =================
+    {
+      id: 6, chapter: 2, name: 'Vũng Nước Ánh Trăng',
+      tip: 'Trên Vũng Trơn vỏ ốc sẽ trượt theo quán tính khi rụt lại! Ăn 🍯 Mật Hoa Dẻo để bám đất trong 7 giây.',
+      length: 3200, time: 48,
+      owl: { interval: 5.0, types: ['normal'] },
+      canopies: [can(1280, 200), can(2380, 200)],
+      thorns: [thorn(940, 54, 0.4), thorn(1820, 56, 1.7), thorn(2720, 56, 0.9)],
+      puddles: [puddle(520, 320), puddle(1480, 280), puddle(2060, 300)],
+      gates: [], mushrooms: [],
+      bugs: [bug('ladybug', 360)],
+      items: [item('dew', 640), item('honey', 1360), item('star', 1848, -18), item('moon', 2160), item('dew', 2480), item('honey', 2520), item('dew', 2880)]
+    },
+    {
+      id: 7, chapter: 2, name: 'Bóng Cánh Song Cú',
+      tip: 'Cảnh giác 🦉×2 Song Cú (2 tiếng hú): Cú lao 2 lượt sát nhau! Đừng vội thả tay sau lượt 1.',
+      length: 3250, time: 50,
+      owl: { interval: 5.3, types: ['twin', 'normal', 'twin'] },
+      canopies: [can(660, 220), can(1540, 220), can(2420, 220)],
+      thorns: [thorn(1140, 54, 0.8), thorn(2020, 56, 2.1)],
+      puddles: [puddle(1240, 240)],
+      gates: [], mushrooms: [],
+      bugs: [bug('firefly', 360), bug('ladybug', 1640)],
+      items: [item('dew', 520), item('chime', 800), item('dew', 1360), item('moon', 1860), item('star', 2048, -18), item('dew', 2540), item('dew', 2850)]
+    },
+    {
+      id: 8, chapter: 2, name: 'Lực Sĩ Bọ Cánh Cứng',
+      tip: '💨 Gió Ngược đẩy lùi khi bò! Hãy rụt vỏ ngay trước 🪲 Bọ Cánh Cứng để được húc lướt xuyên gió & cú!',
+      length: 3500, time: 52,
+      owl: { interval: 5.2, types: ['normal', 'twin'] },
+      wind: { dir: -1, onDur: 3.4, offDur: 3.0 },
+      canopies: [can(1280, 210), can(2460, 200)],
+      thorns: [thorn(1660, 54, 0.3), thorn(2920, 56, 1.5)],
+      puddles: [], gates: [], mushrooms: [],
+      bugs: [bug('beetle', 640), bug('beetle', 1940), bug('ladybug', 1380)],
+      items: [item('dew', 480), item('dew', 920), item('honey', 1460), item('star', 1688, -18), item('dew', 2240), item('moon', 2560), item('dew', 3100)]
+    },
+    {
+      id: 9, chapter: 2, name: 'Trượt Đá Mở Cổng',
+      tip: 'Giải mã: Canh rụt vỏ sớm trên Vũng Trơn để trượt êm lên 🪨 Phiến Đá Rêu ngay cuối vũng!',
+      length: 3450, time: 56,
+      owl: { interval: 5.2, types: ['twin', 'normal'] },
+      canopies: [can(1320, 200), can(2480, 200)],
+      thorns: [thorn(1680, 56, 0.9), thorn(2900, 56, 2.2)],
+      puddles: [puddle(540, 260), puddle(1920, 270)],
+      gates: [gate(840, 1080), gate(2230, 2440)],
+      mushrooms: [],
+      bugs: [bug('ladybug', 350), bug('firefly', 1420)],
+      items: [item('dew', 640), item('dew', 1180), item('honey', 1520), item('star', 1708, -18), item('moon', 2020), item('chime', 2560), item('dew', 3060)]
+    },
+    {
+      id: 10, chapter: 2, name: 'Đệm Nấm Vượt Gai',
+      tip: 'Bò lên 🍄 Đệm Nấm để bật vọt qua bãi gai rộng & ăn 🌟 Sao Rơi! Có thể rụt vỏ chờ trên nấm khi Cú lao tới.',
+      length: 3650, time: 54,
+      owl: { interval: 5.1, types: ['normal', 'twin'] },
+      canopies: [can(1160, 200), can(2280, 200)],
+      thorns: [pit(690, 138), pit(1540, 146), thorn(2040, 54, 1.0), pit(2680, 148)],
+      puddles: [puddle(1800, 200)],
+      gates: [],
+      mushrooms: [mush(655), mush(1505), mush(2645)],
+      bugs: [bug('firefly', 360), bug('ladybug', 1250)],
+      items: [item('star', 765, -118), item('dew', 960), item('star', 1615, -120), item('moon', 1880), item('chime', 2380), item('star', 2760, -120), item('dew', 3100)]
+    },
+
+    // ================= CHAPTER 3: MÈO & SƯƠNG =================
+    {
+      id: 11, chapter: 3, name: 'Ánh Mắt Mèo Rình',
+      tip: '🐱 Mèo Rình ở tầm thấp nhìn xuyên Tán Lá Che! Khi mắt mèo sáng rực, bắt buộc phải rụt vào vỏ.',
+      length: 3450, time: 54,
+      owl: { interval: 6.2, types: ['normal'] },
+      cat: { interval: 6.8 },
+      canopies: [can(660, 230), can(1560, 230), can(2480, 230)],
+      thorns: [thorn(1140, 54, 0.5), thorn(2080, 56, 1.8)],
+      puddles: [], gates: [], mushrooms: [],
+      bugs: [bug('ladybug', 400), bug('beetle', 1760)],
+      items: [item('dew', 540), item('dew', 860), item('star', 1168, -18), item('moon', 1660), item('dew', 2260), item('chime', 2580), item('dew', 2980)]
+    },
+    {
+      id: 12, chapter: 3, name: 'Rừng Sương Mù',
+      tip: '🌫️ Sương Mù che khuất tầm nhìn! Hãy tìm ✨ Đom Đóm Dẫn Đường để mở rộng vòng sáng xuyên sương.',
+      length: 3550, time: 56,
+      fog: 0.88,
+      owl: { interval: 5.8, types: ['normal', 'twin'] },
+      cat: { interval: 7.4 },
+      canopies: [can(1180, 200), can(2340, 200)],
+      thorns: [thorn(860, 54, 0.3), pit(1640, 136), thorn(2760, 56, 1.4)],
+      puddles: [],
+      gates: [gate(2020, 2240)],
+      mushrooms: [mush(1605)],
+      bugs: [bug('firefly', 360), bug('ladybug', 1280)],
+      items: [item('dew', 580), item('moon', 1020), item('star', 1715, -118), item('dew', 2440), item('chime', 2540), item('dew', 3020)]
+    },
+    {
+      id: 13, chapter: 3, name: 'Bóng Tím Giả Đòn',
+      tip: 'Giải mã 🦉? Cú Giả Đòn (bóng tím mờ): Lượt 1 bay cao vô hại (cứ bò tiếp để tiết kiệm giờ), lượt 2 sau ~1s mới lao thật!',
+      length: 3650, time: 50,
+      owl: { interval: 5.0, types: ['feint', 'feint', 'twin'] },
+      canopies: [can(920, 190), can(2160, 200)],
+      thorns: [thorn(1320, 56, 0.7), pit(2560, 142)],
+      puddles: [puddle(1520, 220)],
+      gates: [gate(1780, 2000)],
+      mushrooms: [mush(2525)],
+      bugs: [bug('firefly', 350), bug('ladybug', 1020)],
+      items: [item('dew', 560), item('moon', 760), item('star', 1348, -18), item('moon', 1640), item('dew', 2260), item('star', 2635, -120), item('dew', 3100)]
+    },
+    {
+      id: 14, chapter: 3, name: 'Phấn Ngủ Bướm Đêm',
+      tip: 'Bò ngang (không rụt vỏ) để đánh thức 🦋 Bướm Đêm: ru Mèo Rình ngủ sâu và cộng thêm +5 giây bình minh!',
+      length: 3750, time: 54,
+      owl: { interval: 5.8, types: ['normal', 'feint'] },
+      cat: { interval: 5.6 },
+      canopies: [can(1240, 210), can(2460, 210)],
+      thorns: [thorn(960, 54, 0.8), thorn(2080, 56, 2.0), thorn(3040, 56, 0.4)],
+      puddles: [],
+      gates: [gate(1580, 1820)],
+      mushrooms: [],
+      bugs: [bug('moth', 540), bug('ladybug', 1340), bug('moth', 2260)],
+      items: [item('dew', 740), item('star', 988, -18), item('dew', 1920), item('chime', 2560), item('moon', 2840), item('dew', 3280)]
+    },
+    {
+      id: 15, chapter: 3, name: 'Cơn Gió Thuận Chiều',
+      tip: '💨 Gió Thuận đẩy ốc chạy cực nhanh! Hãy rụt vỏ phanh sớm trước bụi gai và tận dụng nấm bật.',
+      length: 3850, time: 50,
+      owl: { interval: 5.2, types: ['feint', 'twin'] },
+      wind: { dir: 1, onDur: 3.3, offDur: 2.7 },
+      canopies: [can(1440, 200), can(2620, 200)],
+      thorns: [thorn(820, 56, 0.5), thorn(1220, 56, 2.1), pit(1860, 146), thorn(2360, 58, 1.0), pit(3020, 148)],
+      puddles: [puddle(2100, 200)],
+      gates: [],
+      mushrooms: [mush(1825), mush(2985)],
+      bugs: [bug('ladybug', 380), bug('firefly', 1520)],
+      items: [item('dew', 600), item('honey', 1360), item('star', 1935, -120), item('moon', 2220), item('chime', 2720), item('star', 3095, -120), item('dew', 3400)]
+    },
+
+    // ================= CHAPTER 4: BÌNH MINH =================
+    {
+      id: 16, chapter: 4, name: 'Ba Cổng Hoa Liên Hoàn',
+      tip: 'Giải mã 3 Cổng Hoa liên tiếp: trượt vũng lên đá, nhờ Bọ Rùa tăng tốc và né Song Cú / Cú Giả Đòn!',
+      length: 4100, time: 66,
+      owl: { interval: 5.1, types: ['twin', 'feint', 'normal'] },
+      canopies: [can(1280, 190), can(2560, 190)],
+      thorns: [thorn(1620, 56, 0.6), thorn(2920, 56, 1.8)],
+      puddles: [puddle(460, 250), puddle(2020, 240)],
+      gates: [gate(750, 980), gate(1840, 2060), gate(3220, 3460)],
+      mushrooms: [],
+      bugs: [bug('ladybug', 340), bug('firefly', 1360), bug('ladybug', 2640)],
+      items: [item('dew', 600), item('moon', 1120), item('star', 1648, -18), item('honey', 2140), item('chime', 2660), item('moon', 3060), item('dew', 3680)]
+    },
+    {
+      id: 17, chapter: 4, name: 'Thác Nước Lực Sĩ',
+      tip: 'Vũng trơn + Gió Ngược + 🪲 Bọ Cánh Cứng nối liền 🍄 Đệm Nấm Bật qua vực gai rộng!',
+      length: 4150, time: 60,
+      owl: { interval: 5.0, types: ['twin', 'feint'] },
+      wind: { dir: -1, onDur: 3.5, offDur: 2.6 },
+      canopies: [can(1540, 190), can(2860, 190)],
+      thorns: [pit(1060, 146), thorn(1880, 56, 0.9), pit(2360, 152), pit(3360, 152)],
+      puddles: [puddle(460, 240), puddle(2020, 240)],
+      gates: [],
+      mushrooms: [mush(1025), mush(2325), mush(3325)],
+      bugs: [bug('beetle', 780), bug('ladybug', 1620), bug('beetle', 2980)],
+      items: [item('honey', 520), item('star', 1135, -122), item('dew', 1380), item('moon', 1760), item('star', 2435, -122), item('chime', 2920), item('star', 3435, -122)]
+    },
+    {
+      id: 18, chapter: 4, name: 'Sân Mèo Trong Sương',
+      tip: 'Sương Mù dày + Mèo Rình + Cú Giả Đòn! Kết hợp ✨ Đom Đóm soi đường và 🦋 Bướm Đêm ru ngủ Mèo.',
+      length: 4100, time: 62,
+      fog: 0.92,
+      owl: { interval: 5.3, types: ['feint', 'twin'] },
+      cat: { interval: 5.4 },
+      canopies: [can(1160, 200), can(2540, 200)],
+      thorns: [thorn(900, 56, 0.4), pit(1720, 142), thorn(2960, 56, 1.6)],
+      puddles: [],
+      gates: [gate(2160, 2380)],
+      mushrooms: [mush(1685)],
+      bugs: [bug('firefly', 340), bug('moth', 640), bug('ladybug', 1240), bug('moth', 2680)],
+      items: [item('dew', 520), item('star', 928, -18), item('star', 1795, -120), item('moon', 2020), item('chime', 2600), item('dew', 3320), item('dew', 3680)]
+    },
+    {
+      id: 19, chapter: 4, name: 'Vũ Điệu Gió & Nấm',
+      tip: 'Chuỗi Nấm Bật kết hợp Gió Thuận tốc độ cao, Bọ Cánh Cứng và Song Cú dồn dập!',
+      length: 4300, time: 60,
+      owl: { interval: 4.7, types: ['twin', 'feint', 'twin'] },
+      wind: { dir: 1, onDur: 3.1, offDur: 2.5 },
+      canopies: [can(1420, 190), can(2820, 190)],
+      thorns: [pit(760, 146), thorn(1200, 56, 0.8), pit(1840, 150), pit(2280, 150), thorn(3140, 58, 1.5), pit(3540, 150)],
+      puddles: [puddle(2540, 220)],
+      gates: [],
+      mushrooms: [mush(725), mush(1805), mush(2245), mush(3505)],
+      bugs: [bug('ladybug', 360), bug('firefly', 1500), bug('beetle', 2920)],
+      items: [item('star', 835, -122), item('chime', 1060), item('star', 1915, -122), item('moon', 2100), item('star', 2355, -122), item('honey', 2640), item('star', 3615, -122)]
+    },
+    {
+      id: 20, chapter: 4, name: 'Bình Minh Trên Mái Nhà',
+      tip: 'Màn kết tổng hợp! Phối hợp cả 4 loài bọ: Đom Đóm, Bọ Rùa, Bọ Cánh Cứng & Bướm Đêm để về nhà trước mặt trời mọc!',
+      length: 4700, time: 72,
+      fog: 0.42,
+      rooftop: true,
+      owl: { interval: 4.8, types: ['feint', 'twin', 'normal', 'feint'] },
+      cat: { interval: 6.0 },
+      wind: { dir: -1, onDur: 3.2, offDur: 3.2 },
+      canopies: [can(1080, 200), can(2480, 200), can(3680, 200)],
+      thorns: [thorn(840, 54, 0.5), pit(1940, 148), thorn(2920, 56, 1.4), pit(3980, 152)],
+      puddles: [puddle(1280, 230)],
+      gates: [gate(1550, 1770), gate(3260, 3490)],
+      mushrooms: [mush(1905), mush(3945)],
+      bugs: [bug('firefly', 330), bug('ladybug', 620), bug('beetle', 2300), bug('moth', 2700), bug('ladybug', 3600)],
+      items: [
+        item('dew', 480), item('moon', 1160), item('honey', 1380),
+        item('star', 2015, -122), item('chime', 2560), item('star', 2948, -18),
+        item('moon', 3120), item('star', 4055, -122), item('dew', 4320)
+      ]
+    }
+  ];
+
+  // =========================================================
+  // 5. GAME ENGINE STATE
+  // =========================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540, GROUND_Y = 422;
+
+  let gameState = 'menu'; // menu | playing | paused | win | lose
+  let currentLevelIdx = 0;
+  let holding = false;
+  let lastTimestamp = 0;
+  let globalTime = 0;
+
+  let lvl = null;
+  let snail = null;
+  let camX = 0;
+  let timeLeft = 40;
+  let maxTime = 40;
+  let score = 0;
+  let levelDew = 0;
+  let starsCollected = 0;
+  let bugsHelpedCount = 0;
+  let shieldBroken = false;
+  let tipBannerTimer = 0;
+
+  let runBugs = [];
+  let runItems = [];
+  let runGates = [];
+  let runThorns = [];
+  let particles = [];
+  let floatTexts = [];
+
+  let hasFirefly = false;
+  let fireflyPos = { x: 0, y: 0 };
+  let hasLadybug = false;
+  let ladybugPos = { x: 0, y: 0 };
+  let honeyTimer = 0;
+  let chimes = 0;
+  let catSleepTimer = 0;
+
+  let owlState = null;
+  let catState = null;
+  let windState = null;
+  let screenShake = 0;
+
+  const bgStars = Array.from({ length: 75 }, () => ({
+    x: Math.random() * 1400,
+    y: 20 + Math.random() * 240,
+    r: 0.8 + Math.random() * 1.8,
+    tw: Math.random() * Math.PI * 2
+  }));
+
+  function spawnParticles(x, y, color, count = 12, speed = 110, shape = 'circle') {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 28,
+        life: 0.45 + Math.random() * 0.45,
+        maxLife: 0.9,
+        size: 2.5 + Math.random() * 3.5,
+        color,
+        shape,
+        rot: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, color = '#ffd470') {
+    floatTexts.push({ x, y, text, color, life: 1.35, maxLife: 1.35 });
+  }
+
+  function startLevel(idx) {
+    const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    // Enforce lock guard
+    if (safeIdx + 1 > save.unlockedLevel) {
+      AudioFX.locked();
+      showToast(`🔒 Hãy hoàn thành Màn ${safeIdx} để mở khóa Màn ${safeIdx + 1}!`);
+      return;
+    }
+
+    currentLevelIdx = safeIdx;
+    lvl = LEVELS[currentLevelIdx];
+    holding = false;
+    camX = 0;
+
+    // Outfit start-of-level bonuses
+    const extraTime = save.outfit === 'dreammoth' ? 3 : 0;
+    timeLeft = lvl.time + extraTime;
+    maxTime = lvl.time + extraTime;
+    score = 0;
+    levelDew = 0;
+    starsCollected = 0;
+    bugsHelpedCount = 0;
+    shieldBroken = false;
+    tipBannerTimer = 5.5;
+    screenShake = 0;
+
+    snail = {
+      x: 110,
+      y: GROUND_Y,
+      vx: 0,
+      vy: 0,
+      onGround: true,
+      retractAnim: 0,
+      dashTimer: 0,
+      invulnTimer: 0,
+      crawlPhase: 0,
+      onMushroom: null
+    };
+
+    hasFirefly = false;
+    hasLadybug = false;
+    honeyTimer = 0;
+    chimes = save.outfit === 'dawnherald' ? 1 : 0;
+    catSleepTimer = 0;
+
+    runBugs = (lvl.bugs || []).map(b => ({
+      ...b,
+      activated: false,
+      cooldown: 0,
+      y: GROUND_Y - (b.type === 'firefly' ? 46 : b.type === 'moth' ? 38 : 14),
+      anim: Math.random() * 6
+    }));
+
+    runItems = (lvl.items || []).map(it => ({
+      ...it,
+      collected: false,
+      y: GROUND_Y - 24 + (it.yOff || 0),
+      bob: Math.random() * 6
+    }));
+
+    runGates = (lvl.gates || []).map(g => ({
+      ...g,
+      opened: false,
+      progress: 0,
+      pryProgress: 0,
+      openAnim: 0
+    }));
+
+    runThorns = (lvl.thorns || []).map(t => ({ ...t }));
+    particles = [];
+    floatTexts = [];
+
+    owlState = lvl.owl ? {
+      timer: Math.max(2.6, lvl.owl.interval * 0.65),
+      idx: 0,
+      phase: 'idle',
+      type: 'normal',
+      phaseTime: 0,
+      hitChecked: false
+    } : null;
+
+    catState = lvl.cat ? {
+      timer: Math.max(3.6, lvl.cat.interval * 0.72),
+      phase: 'idle',
+      phaseTime: 0
+    } : null;
+
+    windState = lvl.wind ? {
+      dir: lvl.wind.dir,
+      active: false,
+      timer: 2.2
+    } : null;
+
+    closeAllOverlays();
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('controlHint').style.display = 'block';
+    document.getElementById('hudLevel').textContent = `Màn ${lvl.id}: ${lvl.name}`;
+
+    if (save.outfit === 'dreammoth') addFloatText(snail.x, GROUND_Y - 60, '🦋 +3s Bình Minh!', '#e2c9ff');
+    if (save.outfit === 'dawnherald') addFloatText(snail.x, GROUND_Y - 60, '🌅 Sẵn 1 🔔 Chuông Gió!', '#ffe08a');
+
+    updateHud();
+    gameState = 'playing';
+  }
+
+  // =========================================================
+  // 6. UPDATE LOOP & MECHANICS
+  // =========================================================
+  function isUnderCanopy(x) {
+    for (const c of lvl.canopies) {
+      if (x >= c.x + 8 && x <= c.x + c.w - 8) return true;
+    }
+    return false;
+  }
+
+  function isOnPuddle(x) {
+    for (const p of lvl.puddles) {
+      if (x >= p.x && x <= p.x + p.w) return true;
+    }
+    return false;
+  }
+
+  function getThornState(t) {
+    if (t.type === 'pit') return 'active';
+    const cycle = 3.8;
+    const m = (globalTime + (t.phase || 0)) % cycle;
+    if (m < 1.95) return 'safe';
+    if (m < 2.6) return 'warn';
+    return 'active';
+  }
+
+  function handleDamage(source, reasonText, icon) {
+    if (snail.invulnTimer > 0) return;
+
+    if (hasLadybug) {
+      hasLadybug = false;
+      shieldBroken = true;
+      snail.invulnTimer = 2.1;
+      screenShake = 0.25;
+      AudioFX.ladybugBlock();
+      spawnParticles(snail.x, snail.y - 16, '#ff6b7a', 18, 150);
+      addFloatText(snail.x, snail.y - 54, '🐞 Bọ Rùa đỡ đòn!', '#ff9eb5');
+      return;
+    }
+
+    AudioFX.hit();
+    screenShake = 0.35;
+    gameState = 'lose';
+    holding = false;
+    document.getElementById('loseIcon').textContent = icon;
+    document.getElementById('loseTitle').textContent = source;
+    document.getElementById('loseReason').textContent = reasonText;
+    document.getElementById('loseOverlay').classList.add('active');
+  }
+
+  function winLevel() {
+    if (gameState !== 'playing') return;
+    gameState = 'win';
+    holding = false;
+    AudioFX.win();
+
+    const ratio = timeLeft / maxTime;
+    let earnedStars = 1;
+    if (ratio >= 0.22 || starsCollected >= 1) earnedStars = 2;
+    if (ratio >= 0.40 || (ratio >= 0.28 && starsCollected >= 1)) earnedStars = 3;
+
+    const rawScore = 500 + score + timeLeft * 25 + levelDew * 30 + bugsHelpedCount * 60 + (!shieldBroken ? 100 : 0);
+    const scoreMult = save.outfit === 'starlight' ? 1.25 : 1.0;
+    const finalScore = Math.round(rawScore * scoreMult);
+    const outfitDewBonus = save.outfit === 'dawnherald' ? 1 : 0;
+    const totalDewGain = levelDew + 1 + outfitDewBonus;
+
+    const prevUnlocked = save.unlockedLevel;
+    save.dew += totalDewGain;
+    const key = String(lvl.id);
+    save.stars[key] = Math.max(save.stars[key] || 0, earnedStars);
+    save.bestScores[key] = Math.max(save.bestScores[key] || 0, finalScore);
+    persistSave(); // recomputes save.unlockedLevel strictly from save.stars!
+
+    document.getElementById('winTitle').textContent = lvl.id === 20 ? '🌅 Về Nhà Trước Bình Minh!' : `Màn ${lvl.id} Hoàn Thành!`;
+    document.getElementById('winStars').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+    document.getElementById('winSub').textContent = `${lvl.name} (${CHAPTERS[lvl.chapter - 1].name})`;
+    document.getElementById('winScore').textContent = finalScore.toLocaleString('vi-VN') + (save.outfit === 'starlight' ? ' (+25%)' : '');
+    document.getElementById('winTime').textContent = `${timeLeft.toFixed(1)}s`;
+    document.getElementById('winDew').textContent = `+${totalDewGain} 💧` + (outfitDewBonus ? ' (+1🌅)' : '');
+    document.getElementById('winBonus').textContent = `${starsCollected} 🌟 • ${bugsHelpedCount} 🐞`;
+
+    const unlockBanner = document.getElementById('unlockBanner');
+    if (save.unlockedLevel > prevUnlocked && lvl.id < LEVELS.length) {
+      unlockBanner.textContent = `🔓 Đã mở khóa Màn ${lvl.id + 1}: ${LEVELS[lvl.id].name}!`;
+      unlockBanner.style.display = 'block';
+    } else {
+      unlockBanner.style.display = 'none';
+    }
+
+    const nextBtn = document.getElementById('btnNextLevel');
+    nextBtn.textContent = lvl.id >= LEVELS.length ? '🎉 Xem 20 Màn' : `➡ Màn ${lvl.id + 1}`;
+
+    window._lastWinSummary = {
+      level: lvl.id,
+      name: lvl.name,
+      stars: earnedStars,
+      score: finalScore,
+      time: timeLeft.toFixed(1),
+      dew: totalDewGain
+    };
+
+    document.getElementById('winOverlay').classList.add('active');
+    updateMenuStats();
+  }
+
+  function emitOutfitAmbientParticles() {
+    if (!snail || save.outfit === 'none') return;
+    if (save.outfit === 'starlight' && Math.abs(snail.vx) > 25 && Math.random() < 0.35) {
+      spawnParticles(snail.x - 16, snail.y - 16, '#ffe47a', 1, 36, 'star');
+    } else if (save.outfit === 'dreammoth' && Math.random() < 0.25) {
+      spawnParticles(snail.x - 10 + (Math.random() - 0.5) * 24, snail.y - 26, '#d8b4ff', 1, 28, 'circle');
+    } else if (save.outfit === 'voltbeetle' && (holding || snail.dashTimer > 0 || Math.random() < 0.14)) {
+      if (Math.random() < 0.4) spawnParticles(snail.x + (Math.random() - 0.5) * 24, snail.y - 18, '#73ffe4', 1, 60, 'spark');
+    } else if (save.outfit === 'sakura' && Math.random() < 0.32) {
+      spawnParticles(snail.x - 12 + (Math.random() - 0.5) * 22, snail.y - 28, '#ff9ec7', 1, 34, 'petal');
+    } else if (save.outfit === 'dawnherald' && Math.random() < 0.34) {
+      const c = Math.random() < 0.5 ? '#ffe08a' : '#ff9a76';
+      spawnParticles(snail.x - 14 + (Math.random() - 0.5) * 20, snail.y - 24, c, 1, 42, 'star');
+    }
+  }
+
+  function update(dt) {
+    globalTime += dt;
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+    if (tipBannerTimer > 0) tipBannerTimer = Math.max(0, tipBannerTimer - dt);
+
+    if (gameState !== 'playing') return;
+
+    // 1. Dawn Timer
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      AudioFX.hit();
+      gameState = 'lose';
+      holding = false;
+      document.getElementById('loseIcon').textContent = '☀️';
+      document.getElementById('loseTitle').textContent = 'Bình Minh Đã Lên!';
+      document.getElementById('loseReason').textContent = 'Mặt trời mọc mất rồi! Hãy tận dụng Tán Lá Che, Giọt Trăng Bạc ⏳, Bướm Đêm 🦋 hoặc Bộ Giấc Mơ Bướm Đêm để thêm thời gian.';
+      document.getElementById('loseOverlay').classList.add('active');
+      return;
+    }
+
+    // 2. Buff timers
+    if (honeyTimer > 0) honeyTimer = Math.max(0, honeyTimer - dt);
+    if (catSleepTimer > 0) catSleepTimer = Math.max(0, catSleepTimer - dt);
+    if (snail.invulnTimer > 0) snail.invulnTimer = Math.max(0, snail.invulnTimer - dt);
+
+    // 3. Wind update
+    if (windState) {
+      windState.timer -= dt;
+      if (windState.timer <= 0) {
+        windState.active = !windState.active;
+        windState.timer = windState.active ? lvl.wind.onDur : lvl.wind.offDur;
+      }
+    }
+
+    // 4. Snail Physics (with Outfit effects)
+    const inShell = holding || snail.dashTimer > 0;
+    const targetRetract = inShell ? 1 : 0;
+    snail.retractAnim += (targetRetract - snail.retractAnim) * Math.min(1, dt * 16);
+
+    const onPuddleNow = snail.onGround && isOnPuddle(snail.x);
+    const sticky = honeyTimer > 0;
+    const baseSpeed = save.outfit === 'voltbeetle' ? 137 : 122;
+
+    if (snail.dashTimer > 0) {
+      snail.dashTimer = Math.max(0, snail.dashTimer - dt);
+      snail.vx = 325;
+      if (Math.random() < 0.55) {
+        spawnParticles(snail.x - 16, snail.y - 6, save.outfit === 'voltbeetle' ? '#73ffe4' : '#ffe08a', 1, 55);
+      }
+    } else if (snail.onGround) {
+      if (holding) {
+        if (onPuddleNow && !sticky) {
+          // Sakura outfit reduces puddle drift by 40%
+          const slideDecel = save.outfit === 'sakura' ? 155 : 92;
+          snail.vx = Math.max(0, snail.vx - slideDecel * dt);
+        } else {
+          snail.vx *= Math.pow(0.001, dt);
+          if (Math.abs(snail.vx) < 4) snail.vx = 0;
+        }
+      } else {
+        let targetVx = baseSpeed;
+        if (windState && windState.active) {
+          if (windState.dir < 0 && !sticky) {
+            targetVx = -52;
+          } else if (windState.dir > 0) {
+            targetVx = 248;
+          }
+        }
+        const accel = (onPuddleNow && !sticky) ? (save.outfit === 'sakura' ? 280 : 180) : 620;
+        if (snail.vx < targetVx) snail.vx = Math.min(targetVx, snail.vx + accel * dt);
+        else snail.vx = Math.max(targetVx, snail.vx - accel * dt);
+        snail.crawlPhase += dt * (Math.abs(snail.vx) * 0.08 + 2);
+      }
+    } else {
+      snail.vy += 980 * dt;
+      snail.y += snail.vy * dt;
+      if (snail.y >= GROUND_Y) {
+        snail.y = GROUND_Y;
+        snail.vy = 0;
+        snail.onGround = true;
+        spawnParticles(snail.x, GROUND_Y, '#9be8c8', 6, 65);
+      }
+    }
+
+    let nextX = Math.max(40, snail.x + snail.vx * dt);
+    for (const g of runGates) {
+      if (!g.opened && snail.x < g.gateX && nextX >= g.gateX - 28) {
+        nextX = g.gateX - 28;
+        snail.vx = 0;
+      }
+    }
+    snail.x = nextX;
+
+    emitOutfitAmbientParticles();
+
+    // 5. Mushroom Bounce Pads
+    snail.onMushroom = null;
+    if (snail.onGround) {
+      for (const m of lvl.mushrooms) {
+        if (Math.abs(snail.x - m.x) < 28) {
+          snail.onMushroom = m;
+          if (!holding) {
+            snail.onGround = false;
+            snail.vy = snail.dashTimer > 0 ? -535 : -515;
+            snail.vx = snail.dashTimer > 0 ? 255 : 220;
+            AudioFX.boing();
+            spawnParticles(m.x, GROUND_Y - 12, '#ff8fb8', 12, 120);
+          }
+        }
+      }
+    }
+
+    // 6. Moss Plates & Flower Gates
+    for (const g of runGates) {
+      if (g.opened) {
+        g.openAnim = Math.min(1, g.openAnim + dt * 2.5);
+        continue;
+      }
+      const speedMult = (hasLadybug ? 1.85 : 1.0) * (save.outfit === 'sakura' ? 1.35 : 1.0);
+      if (snail.onGround && Math.abs(snail.x - g.plateX) <= 38 && holding) {
+        g.progress = Math.min(1, g.progress + dt * 0.68 * speedMult);
+        if (Math.random() < 0.35) spawnParticles(g.plateX, GROUND_Y - 4, '#7ef2c8', 1, 45);
+        if (g.progress >= 1) {
+          g.opened = true;
+          AudioFX.gateOpen();
+          spawnParticles(g.gateX, GROUND_Y - 50, '#ff9ec7', 22, 160);
+          addFloatText(g.gateX, GROUND_Y - 90, '🌸 Cổng Hoa Đã Mở!', '#ffaad0');
+          score += 100;
+        }
+      } else if (snail.onGround && snail.x >= g.gateX - 60 && snail.x < g.gateX && holding) {
+        g.pryProgress = Math.min(1, g.pryProgress + dt * 0.32 * speedMult);
+        if (Math.random() < 0.25) spawnParticles(g.gateX - 10, GROUND_Y - 25, '#ffd470', 1, 40);
+        if (g.pryProgress >= 1) {
+          g.opened = true;
+          AudioFX.gateOpen();
+          spawnParticles(g.gateX, GROUND_Y - 50, '#ff9ec7', 20, 150);
+          addFloatText(g.gateX, GROUND_Y - 90, '🌸 Đã Cậy Mở Cổng!', '#ffd470');
+        }
+      }
+    }
+
+    // 7. Helper Bugs Interaction
+    for (const b of runBugs) {
+      b.anim += dt * 3;
+      if (b.cooldown > 0) b.cooldown = Math.max(0, b.cooldown - dt);
+      const dx = snail.x - b.x;
+      const dist = Math.hypot(dx, (snail.y - 16) - b.y);
+
+      if (b.type === 'firefly' && !b.activated && dist < 52) {
+        b.activated = true;
+        hasFirefly = true;
+        fireflyPos.x = b.x;
+        fireflyPos.y = b.y;
+        bugsHelpedCount++;
+        AudioFX.bugJoin();
+        spawnParticles(b.x, b.y, '#ffe878', 14, 110);
+        addFloatText(b.x, b.y - 24, '✨ Đom Đóm Dẫn Đường!', '#ffe878');
+      } else if (b.type === 'ladybug' && !b.activated && dist < 44) {
+        b.activated = true;
+        hasLadybug = true;
+        ladybugPos.x = snail.x - 36;
+        ladybugPos.y = GROUND_Y - 8;
+        bugsHelpedCount++;
+        AudioFX.bugJoin();
+        spawnParticles(b.x, b.y, '#ff7382', 14, 110);
+        addFloatText(b.x, b.y - 24, '🐞 Bọ Rùa Bảo Hộ!', '#ff9eb5');
+      } else if (b.type === 'beetle' && b.cooldown <= 0) {
+        if (snail.onGround && snail.x >= b.x - 86 && snail.x <= b.x + 18 && holding && snail.dashTimer <= 0) {
+          b.cooldown = 3.2;
+          if (!b.activated) { b.activated = true; bugsHelpedCount++; }
+          snail.dashTimer = save.outfit === 'voltbeetle' ? 2.25 : 1.75;
+          snail.vx = 325;
+          AudioFX.beetleDash();
+          screenShake = 0.16;
+          spawnParticles(b.x, GROUND_Y - 14, '#8df8d0', 18, 160);
+          addFloatText(b.x, GROUND_Y - 58, save.outfit === 'voltbeetle' ? '⚡🪲 Siêu Lướt Tia Chớp!' : '🪲 Húc Lướt Siêu Tốc!', '#8df8d0');
+        }
+      } else if (b.type === 'moth' && !b.activated) {
+        if (!holding && Math.abs(snail.x - b.x) < 42) {
+          b.activated = true;
+          bugsHelpedCount++;
+          catSleepTimer = save.outfit === 'dreammoth' ? 11.0 : 8.5;
+          timeLeft = Math.min(maxTime + 12, timeLeft + 5);
+          if (catState && catState.phase !== 'idle') {
+            catState.phase = 'idle';
+            catState.timer = lvl.cat.interval;
+          }
+          AudioFX.mothSleep();
+          spawnParticles(b.x, b.y, '#c8a6ff', 24, 150);
+          addFloatText(b.x, b.y - 30, '🦋 Ru Ngủ Mèo & +5s!', '#d7bdff');
+        }
+      }
+    }
+
+    if (hasFirefly) {
+      const tx = snail.x + 135;
+      const ty = snail.y - 68 + Math.sin(globalTime * 4) * 12;
+      fireflyPos.x += (tx - fireflyPos.x) * Math.min(1, dt * 4.5);
+      fireflyPos.y += (ty - fireflyPos.y) * Math.min(1, dt * 4.5);
+    }
+    if (hasLadybug) {
+      const tx = snail.x - 36;
+      const ty = snail.y - 6;
+      ladybugPos.x += (tx - ladybugPos.x) * Math.min(1, dt * 8);
+      ladybugPos.y += (ty - ladybugPos.y) * Math.min(1, dt * 8);
+    }
+
+    // 8. Tactical Items Pickup (Starlight outfit expands pickup radius!)
+    const pickupRadius = save.outfit === 'starlight' ? 52 : 34;
+    for (const it of runItems) {
+      if (it.collected) continue;
+      it.bob += dt * 3.5;
+      const iy = it.y + Math.sin(it.bob) * 5;
+      if (Math.hypot(snail.x - it.x, (snail.y - 18) - iy) < pickupRadius) {
+        it.collected = true;
+        if (it.type === 'dew') {
+          levelDew += 1;
+          AudioFX.dew();
+          spawnParticles(it.x, iy, '#6be8ff', 10, 90);
+          addFloatText(it.x, iy - 16, '+1 💧', '#7ef2ff');
+        } else if (it.type === 'moon') {
+          timeLeft = Math.min(maxTime + 15, timeLeft + 5);
+          AudioFX.time();
+          spawnParticles(it.x, iy, '#dce8ff', 14, 110);
+          addFloatText(it.x, iy - 18, '⏳ +5s Bình Minh!', '#e8f1ff');
+        } else if (it.type === 'honey') {
+          honeyTimer = 7.0;
+          AudioFX.honey();
+          spawnParticles(it.x, iy, '#ffc857', 14, 110);
+          addFloatText(it.x, iy - 18, '🍯 Bám Đất & Kháng Gió (7s)', '#ffd470');
+        } else if (it.type === 'chime') {
+          chimes += 1;
+          AudioFX.chime();
+          spawnParticles(it.x, iy, '#9bf5d8', 14, 110);
+          addFloatText(it.x, iy - 18, '🔔 Chuông Đuổi Cú!', '#9bf5d8');
+        } else if (it.type === 'star') {
+          starsCollected += 1;
+          score += 250;
+          levelDew += 2;
+          AudioFX.star();
+          spawnParticles(it.x, iy, '#ffe46b', 20, 150, 'star');
+          addFloatText(it.x, iy - 22, '🌟 +250đ & +2 💧!', '#ffe46b');
+        }
+      }
+    }
+
+    // 9. Thorns Collision
+    for (const t of runThorns) {
+      const st = getThornState(t);
+      if (st !== 'active') continue;
+      const hitLeft = t.x + 8;
+      const hitRight = t.x + t.w - 8;
+      const snailAbove = snail.y < GROUND_Y - 22;
+      if (!snailAbove && snail.x + 12 > hitLeft && snail.x - 12 < hitRight) {
+        handleDamage(
+          'Bị Gai Hoa Hồng Đâm!',
+          t.type === 'pit'
+            ? 'Bãi gai quá rộng — hãy bò lên 🍄 Đệm Nấm Bật để nhảy vọt qua!'
+            : 'Hãy rụt vỏ phanh trước bụi gai hoặc chờ gai thu lại trước khi bò qua!',
+          '🌹'
+        );
+        if (gameState !== 'playing') return;
+      }
+    }
+
+    // 10. Owl Wave Logic
+    if (owlState) {
+      const warnDur = 1.35 + (hasFirefly ? 0.45 : 0);
+      if (owlState.phase === 'idle') {
+        owlState.timer -= dt;
+        if (owlState.timer <= 0 && snail.x < lvl.length - 260) {
+          owlState.type = lvl.owl.types[owlState.idx % lvl.owl.types.length];
+          owlState.idx++;
+          owlState.phase = 'warn';
+          owlState.phaseTime = warnDur;
+          owlState.hitChecked = false;
+          if (owlState.type === 'normal') AudioFX.owlNormal();
+          else if (owlState.type === 'twin') AudioFX.owlTwin();
+          else AudioFX.owlFeint();
+        }
+      } else if (owlState.phase === 'warn') {
+        owlState.phaseTime -= dt;
+        if (owlState.phaseTime <= 0) {
+          if (chimes > 0) {
+            chimes--;
+            owlState.phase = 'scared';
+            owlState.phaseTime = 0.85;
+            AudioFX.chime();
+            spawnParticles(snail.x, snail.y - 60, '#9bf5d8', 18, 150);
+            addFloatText(snail.x, snail.y - 75, '🔔 Chuông Gió Xua Cú!', '#9bf5d8');
+          } else {
+            owlState.phase = 'swoop1';
+            owlState.phaseTime = 0.52;
+            owlState.hitChecked = false;
+          }
+        }
+      } else if (owlState.phase === 'swoop1') {
+        owlState.phaseTime -= dt;
+        if (!owlState.hitChecked && owlState.phaseTime < 0.28) {
+          owlState.hitChecked = true;
+          if (owlState.type !== 'feint') {
+            checkOwlStrike();
+            if (gameState !== 'playing') return;
+          } else {
+            addFloatText(snail.x, snail.y - 72, 'Bóng giả! Cứ bò tiếp!', '#d2b4ff');
+          }
+        }
+        if (owlState.phaseTime <= 0) {
+          if (owlState.type === 'twin') {
+            owlState.phase = 'gap';
+            owlState.phaseTime = 0.85;
+            AudioFX.owlNormal();
+          } else if (owlState.type === 'feint') {
+            owlState.phase = 'gap';
+            owlState.phaseTime = 0.95;
+            AudioFX.owlNormal();
+          } else {
+            owlState.phase = 'idle';
+            owlState.timer = lvl.owl.interval;
+          }
+        }
+      } else if (owlState.phase === 'gap') {
+        owlState.phaseTime -= dt;
+        if (owlState.phaseTime <= 0) {
+          owlState.phase = 'swoop2';
+          owlState.phaseTime = 0.52;
+          owlState.hitChecked = false;
+        }
+      } else if (owlState.phase === 'swoop2') {
+        owlState.phaseTime -= dt;
+        if (!owlState.hitChecked && owlState.phaseTime < 0.28) {
+          owlState.hitChecked = true;
+          checkOwlStrike();
+          if (gameState !== 'playing') return;
+        }
+        if (owlState.phaseTime <= 0) {
+          owlState.phase = 'idle';
+          owlState.timer = lvl.owl.interval;
+        }
+      } else if (owlState.phase === 'scared') {
+        owlState.phaseTime -= dt;
+        if (owlState.phaseTime <= 0) {
+          owlState.phase = 'idle';
+          owlState.timer = lvl.owl.interval;
+        }
+      }
+    }
+
+    // 11. Prowling Cat Logic
+    if (catState) {
+      if (catSleepTimer > 0) {
+        catState.phase = 'idle';
+      } else if (catState.phase === 'idle') {
+        catState.timer -= dt;
+        if (catState.timer <= 0 && snail.x < lvl.length - 240) {
+          catState.phase = 'warn';
+          catState.phaseTime = 1.45;
+          AudioFX.catWarn();
+        }
+      } else if (catState.phase === 'warn') {
+        catState.phaseTime -= dt;
+        if (catState.phaseTime <= 0) {
+          catState.phase = 'gaze';
+          catState.phaseTime = 1.1;
+        }
+      } else if (catState.phase === 'gaze') {
+        catState.phaseTime -= dt;
+        if (!holding && snail.dashTimer <= 0 && snail.invulnTimer <= 0) {
+          handleDamage(
+            'Mèo Rình Bắt Gặp!',
+            'Mèo Rình ở tầm thấp nhìn xuyên qua Tán Lá Che! Hãy rụt vào vỏ, nhờ Bọ Cánh Cứng 🪲 đẩy qua hoặc đánh thức Bướm Đêm 🦋 ru Mèo ngủ.',
+            '🐱'
+          );
+          if (gameState !== 'playing') return;
+        }
+        if (catState.phaseTime <= 0) {
+          catState.phase = 'idle';
+          catState.timer = lvl.cat.interval;
+        }
+      }
+    }
+
+    // 12. Particles & Float Texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.shape === 'petal' ? 35 : 110) * dt;
+      p.rot += dt * 3;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= 32 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    // 13. Camera follow
+    const targetCam = Math.max(0, Math.min(lvl.length - W + 160, snail.x - 270));
+    camX += (targetCam - camX) * Math.min(1, dt * 6.5);
+
+    // 14. Goal check
+    if (snail.x >= lvl.length - 70) {
+      winLevel();
+    }
+
+    updateHud();
+  }
+
+  function checkOwlStrike() {
+    if (holding || snail.dashTimer > 0 || snail.invulnTimer > 0 || isUnderCanopy(snail.x)) {
+      return;
+    }
+    let reason = 'Chim Cú phát hiện bạn đang bò! Hãy giữ tay rụt vào vỏ hoặc nấp dưới Tán Lá Che 🌿.';
+    if (owlState.type === 'twin') reason = '🦉×2 Song Cú lao 2 lượt liên tiếp — đừng vội thả tay ngay sau lượt 1!';
+    if (owlState.type === 'feint') reason = '🦉? Cú Giả Đòn lượt 1 bay cao vô hại, nhưng lượt 2 lao thật ngay sau đó — nhớ rụt vỏ ở lượt 2!';
+    handleDamage('Bị Chim Cú Vồ!', reason, '🦉');
+  }
+
+  // =========================================================
+  // 7. RENDERING ENGINE (WITH SPECIAL OUTFIT EFFECTS)
+  // =========================================================
+  function drawSkyAndBg() {
+    const theme = lvl ? CHAPTERS[lvl.chapter - 1].theme : 'garden';
+    const dawnProg = lvl ? Math.max(0, Math.min(1, 1 - timeLeft / maxTime)) : 0.15;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    if (theme === 'garden') {
+      grad.addColorStop(0, '#0a1026');
+      grad.addColorStop(0.6, '#1a2752');
+      grad.addColorStop(1, lerpColor('#243366', '#69415e', dawnProg * 0.7));
+    } else if (theme === 'lake') {
+      grad.addColorStop(0, '#071526');
+      grad.addColorStop(0.6, '#123152');
+      grad.addColorStop(1, lerpColor('#1d4b6e', '#5d5370', dawnProg * 0.7));
+    } else if (theme === 'mist') {
+      grad.addColorStop(0, '#120e29');
+      grad.addColorStop(0.6, '#271f4a');
+      grad.addColorStop(1, lerpColor('#3c3163', '#734a6e', dawnProg * 0.6));
+    } else {
+      grad.addColorStop(0, lerpColor('#161438', '#42275a', dawnProg));
+      grad.addColorStop(0.55, lerpColor('#3d2c5e', '#b8536a', dawnProg));
+      grad.addColorStop(1, lerpColor('#7a4563', '#ffb56b', dawnProg));
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    if (dawnProg > 0.35) {
+      const sunY = GROUND_Y + 75 - dawnProg * 120;
+      const sunGrad = ctx.createRadialGradient(W * 0.82, sunY, 10, W * 0.82, sunY, 260);
+      sunGrad.addColorStop(0, `rgba(255, 224, 138, ${0.42 * dawnProg})`);
+      sunGrad.addColorStop(0.5, `rgba(255, 142, 112, ${0.24 * dawnProg})`);
+      sunGrad.addColorStop(1, 'rgba(255, 142, 112, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, W, GROUND_Y);
+    }
+
+    for (const st of bgStars) {
+      const sx = ((st.x - camX * 0.12) % W + W) % W;
+      const alpha = (0.35 + 0.55 * Math.sin(globalTime * 2 + st.tw)) * (1 - dawnProg * 0.55);
+      ctx.fillStyle = `rgba(255, 248, 220, ${Math.max(0.05, alpha)})`;
+      ctx.beginPath();
+      ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const moonX = W - 130 - camX * 0.03;
+    const moonY = 86;
+    ctx.save();
+    ctx.fillStyle = '#fff3c4';
+    ctx.shadowColor = 'rgba(255,240,175,0.5)';
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = theme === 'dawn' ? '#2c1f4d' : '#121d42';
+    ctx.beginPath();
+    ctx.arc(moonX + 10, moonY - 5, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    if (lvl && lvl.rooftop) {
+      ctx.fillStyle = '#1b1736';
+      for (let i = -1; i < 12; i++) {
+        const bx = i * 140 - (camX * 0.25) % 140;
+        const bh = 85 + ((i * 37) % 45);
+        ctx.fillRect(bx, GROUND_Y - bh, 110, bh);
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, GROUND_Y - bh);
+        ctx.lineTo(bx + 55, GROUND_Y - bh - 36);
+        ctx.lineTo(bx + 120, GROUND_Y - bh);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 214, 115, 0.55)';
+        ctx.fillRect(bx + 24, GROUND_Y - bh + 22, 16, 20);
+        ctx.fillRect(bx + 64, GROUND_Y - bh + 22, 16, 20);
+        ctx.fillStyle = '#1b1736';
+      }
+    } else {
+      ctx.fillStyle = theme === 'lake' ? '#102840' : theme === 'mist' ? '#1b1636' : '#121e3f';
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      for (let x = 0; x <= W; x += 60) {
+        const wy = GROUND_Y - 58 - Math.sin((x + camX * 0.22) * 0.0065) * 32 - Math.cos((x + camX * 0.14) * 0.013) * 14;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(W, GROUND_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      if (theme === 'lake') {
+        ctx.fillStyle = 'rgba(110, 198, 255, 0.12)';
+        ctx.fillRect(0, GROUND_Y - 34, W, 34);
+      }
+    }
+    ctx.restore();
+    drawBgLayers(theme, dawnProg);
+  }
+
+  function drawGround() {
+    const isRoof = lvl && lvl.rooftop;
+    const gGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    if (isRoof) {
+      gGrad.addColorStop(0, '#6e3a3f');
+      gGrad.addColorStop(0.25, '#47252d');
+      gGrad.addColorStop(1, '#21131b');
+    } else {
+      gGrad.addColorStop(0, '#22493b');
+      gGrad.addColorStop(0.18, '#19322c');
+      gGrad.addColorStop(1, '#0c161b');
+    }
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+    ctx.fillStyle = isRoof ? '#a85b51' : '#3a7a5c';
+    ctx.fillRect(0, GROUND_Y - 3, W, 7);
+
+    const step = 48;
+    const startX = Math.floor(camX / step) * step;
+    for (let x = startX; x < camX + W + step; x += step) {
+      const sx = x - camX;
+      if (isRoof) {
+        ctx.strokeStyle = 'rgba(255, 190, 160, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx + 24, GROUND_Y + 12, 22, 0, Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#4c9973';
+        ctx.beginPath();
+        ctx.moveTo(sx, GROUND_Y);
+        ctx.lineTo(sx + 5, GROUND_Y - 9);
+        ctx.lineTo(sx + 10, GROUND_Y);
+        ctx.fill();
+      }
+    }
+
+    for (const p of lvl.puddles) {
+      const px = p.x - camX;
+      if (px + p.w < -40 || px > W + 40) continue;
+      const pGrad = ctx.createLinearGradient(px, GROUND_Y - 4, px, GROUND_Y + 10);
+      pGrad.addColorStop(0, '#85e3ff');
+      pGrad.addColorStop(1, '#2f7ca8');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.roundRect(px, GROUND_Y - 4, p.w, 12, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 2;
+      for (let rx = px + 18; rx < px + p.w - 22; rx += 54) {
+        const off = Math.sin(globalTime * 3 + rx) * 4;
+        ctx.beginPath();
+        ctx.moveTo(rx + off, GROUND_Y + 1);
+        ctx.lineTo(rx + 20 + off, GROUND_Y + 1);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawCanopies() {
+    for (const c of lvl.canopies) {
+      const cx = c.x - camX;
+      if (cx + c.w < -80 || cx > W + 80) continue;
+      const sGrad = ctx.createLinearGradient(0, GROUND_Y - 120, 0, GROUND_Y);
+      sGrad.addColorStop(0, 'rgba(62, 168, 122, 0.18)');
+      sGrad.addColorStop(1, 'rgba(62, 168, 122, 0.05)');
+      ctx.fillStyle = sGrad;
+      ctx.fillRect(cx + 8, GROUND_Y - 118, c.w - 16, 118);
+
+      ctx.strokeStyle = '#3d5e48';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 12, GROUND_Y);
+      ctx.quadraticCurveTo(cx + 6, GROUND_Y - 75, cx + 24, GROUND_Y - 118);
+      ctx.stroke();
+
+      ctx.fillStyle = '#256b4d';
+      const blobs = Math.max(4, Math.floor(c.w / 38));
+      for (let i = 0; i <= blobs; i++) {
+        const bx = cx + (c.w / blobs) * i;
+        const by = GROUND_Y - 122 + Math.sin(i * 1.4) * 7;
+        ctx.beginPath();
+        ctx.arc(bx, by, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#3ca175';
+      for (let i = 0; i < blobs; i++) {
+        const bx = cx + 16 + (c.w / blobs) * i;
+        const by = GROUND_Y - 128 + Math.cos(i * 1.2) * 5;
+        ctx.beginPath();
+        ctx.arc(bx, by, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(202, 255, 226, 0.75)';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌿 Che Cú', cx + c.w / 2, GROUND_Y - 122);
+    }
+  }
+
+  function drawGatesAndPlates() {
+    for (const g of runGates) {
+      const px = g.plateX - camX;
+      const gx = g.gateX - camX;
+      if (gx < -100 || px > W + 100) continue;
+
+      ctx.save();
+      ctx.strokeStyle = g.opened ? 'rgba(126,242,200,0.6)' : `rgba(126,242,200,${0.18 + g.progress * 0.65})`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(px, GROUND_Y + 6);
+      ctx.lineTo(gx, GROUND_Y + 6);
+      ctx.stroke();
+      ctx.restore();
+
+      const pressed = !g.opened && snail.onGround && Math.abs(snail.x - g.plateX) <= 38 && holding;
+      const yOff = pressed || g.opened ? 3 : 0;
+      ctx.fillStyle = '#5c786e';
+      ctx.beginPath();
+      ctx.roundRect(px - 30, GROUND_Y - 9 + yOff, 60, 11 - yOff, 4);
+      ctx.fill();
+      ctx.fillStyle = g.opened ? '#7ef2c8' : '#7ac792';
+      ctx.fillRect(px - 24, GROUND_Y - 9 + yOff, 48, 4);
+
+      if (!g.opened && (g.progress > 0 || Math.abs(snail.x - g.plateX) < 110)) {
+        ctx.fillStyle = 'rgba(10,16,35,0.75)';
+        ctx.beginPath();
+        ctx.roundRect(px - 28, GROUND_Y - 34, 56, 8, 4);
+        ctx.fill();
+        ctx.fillStyle = '#7ef2c8';
+        ctx.beginPath();
+        ctx.roundRect(px - 28, GROUND_Y - 34, 56 * g.progress, 8, 4);
+        ctx.fill();
+        if (g.progress === 0) {
+          ctx.fillStyle = '#d9ffe9';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🪨 Giữ đè đá', px, GROUND_Y - 40);
+        }
+      }
+
+      ctx.save();
+      const openLift = g.opened ? g.openAnim * 88 : 0;
+      ctx.strokeStyle = '#3d6e54';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(gx - 14, GROUND_Y);
+      ctx.lineTo(gx - 14, GROUND_Y - 102);
+      ctx.arc(gx, GROUND_Y - 102, 14, Math.PI, 0);
+      ctx.lineTo(gx + 14, GROUND_Y);
+      ctx.stroke();
+
+      const barrierH = Math.max(0, 96 - openLift);
+      if (barrierH > 4) {
+        const shake = g.pryProgress > 0 && !g.opened ? Math.sin(globalTime * 40) * 2 : 0;
+        const pGrad = ctx.createLinearGradient(gx - 10, GROUND_Y - barrierH, gx + 10, GROUND_Y);
+        pGrad.addColorStop(0, '#ff99c2');
+        pGrad.addColorStop(1, '#c94b7d');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.roundRect(gx - 11 + shake, GROUND_Y - barrierH, 22, barrierH, 10);
+        ctx.fill();
+
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌸', gx + shake, GROUND_Y - barrierH / 2 + 6);
+
+        if (snail.x > g.plateX + 42 && snail.x >= g.gateX - 90) {
+          ctx.fillStyle = 'rgba(10,16,35,0.8)';
+          ctx.beginPath();
+          ctx.roundRect(gx - 30, GROUND_Y - 122, 60, 8, 4);
+          ctx.fill();
+          ctx.fillStyle = '#ffd470';
+          ctx.beginPath();
+          ctx.roundRect(gx - 30, GROUND_Y - 122, 60 * g.pryProgress, 8, 4);
+          ctx.fill();
+          ctx.fillStyle = '#ffe599';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('Giữ lâu để cậy mở', gx, GROUND_Y - 128);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawMushrooms() {
+    for (const m of lvl.mushrooms) {
+      const mx = m.x - camX;
+      if (mx < -60 || mx > W + 60) continue;
+      const squished = snail.onMushroom === m && holding ? 5 : 0;
+      ctx.fillStyle = '#f5e6c8';
+      ctx.beginPath();
+      ctx.roundRect(mx - 9, GROUND_Y - 20 + squished, 18, 20 - squished, 4);
+      ctx.fill();
+      ctx.fillStyle = '#e84a70';
+      ctx.beginPath();
+      ctx.ellipse(mx, GROUND_Y - 22 + squished, 26, 13 - squished * 0.4, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff5e6';
+      ctx.beginPath();
+      ctx.arc(mx - 10, GROUND_Y - 27 + squished, 3.5, 0, Math.PI * 2);
+      ctx.arc(mx + 4, GROUND_Y - 30 + squished, 4, 0, Math.PI * 2);
+      ctx.arc(mx + 14, GROUND_Y - 25 + squished, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (snail.onMushroom === m && holding) {
+        ctx.fillStyle = '#ffd470';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Thả tay để bật!', mx, GROUND_Y - 48);
+      }
+    }
+  }
+
+  function drawThorns() {
+    for (const t of runThorns) {
+      const tx = t.x - camX;
+      if (tx + t.w < -40 || tx > W + 40) continue;
+      const st = getThornState(t);
+
+      ctx.fillStyle = t.type === 'pit' ? '#4a1b2b' : '#2d4732';
+      ctx.beginPath();
+      ctx.roundRect(tx, GROUND_Y - 8, t.w, 10, 4);
+      ctx.fill();
+
+      const spikes = Math.max(3, Math.floor(t.w / 14));
+      const h = st === 'active' ? (t.type === 'pit' ? 28 : 24) : st === 'warn' ? 11 + Math.sin(globalTime * 45) * 3 : 5;
+      ctx.fillStyle = st === 'active' ? '#ff4d6d' : st === 'warn' ? '#ffbe5c' : '#588260';
+
+      for (let i = 0; i < spikes; i++) {
+        const sx = tx + 4 + (i + 0.5) * ((t.w - 8) / spikes);
+        ctx.beginPath();
+        ctx.moveTo(sx - 6, GROUND_Y - 4);
+        ctx.lineTo(sx, GROUND_Y - 4 - h);
+        ctx.lineTo(sx + 6, GROUND_Y - 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (t.type === 'cycle') {
+        ctx.fillStyle = st === 'active' ? '#ff2a55' : '#b85c75';
+        ctx.beginPath();
+        ctx.arc(tx + t.w / 2, GROUND_Y - 6 - h * 0.4, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawBugs() {
+    for (const b of runBugs) {
+      if (b.activated && (b.type === 'firefly' || b.type === 'ladybug')) continue;
+      const bx = b.x - camX;
+      if (bx < -80 || bx > W + 80) continue;
+
+      if (b.type === 'firefly') {
+        const fy = b.y + Math.sin(b.anim) * 8;
+        const glow = ctx.createRadialGradient(bx, fy, 2, bx, fy, 32);
+        glow.addColorStop(0, 'rgba(255, 240, 120, 0.9)');
+        glow.addColorStop(1, 'rgba(255, 240, 120, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bx, fy, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff59d';
+        ctx.beginPath();
+        ctx.arc(bx, fy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff9d6';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✨ Đom Đóm', bx, fy - 18);
+      } else if (b.type === 'ladybug') {
+        const ly = GROUND_Y - 9;
+        drawLadybugSprite(bx, ly, 1);
+        ctx.fillStyle = '#ffb3c1';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🐞 Bọ Rùa', bx, ly - 18);
+      } else if (b.type === 'beetle') {
+        const by = GROUND_Y - 13;
+        const ready = b.cooldown <= 0;
+        ctx.save();
+        ctx.globalAlpha = ready ? 1 : 0.45;
+        ctx.fillStyle = '#2d4769';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5386b8';
+        ctx.beginPath();
+        ctx.ellipse(bx + 2, by - 3, 13, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd470';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 14, by);
+        ctx.quadraticCurveTo(bx - 24, by - 6, bx - 22, by - 16);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(bx - 10, by - 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (ready && Math.abs(snail.x - b.x) < 150) {
+          ctx.fillStyle = '#8df8d0';
+          ctx.font = 'bold 11.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🪲 Giữ vỏ trước mặt!', bx - 10, by - 24);
+        }
+      } else if (b.type === 'moth') {
+        const my = b.y + (b.activated ? -45 : Math.sin(b.anim * 0.7) * 4);
+        ctx.save();
+        if (b.activated) ctx.globalAlpha = 0.25;
+        const flap = b.activated ? Math.sin(globalTime * 20) * 6 : Math.sin(b.anim) * 2;
+        ctx.fillStyle = '#b996ff';
+        ctx.beginPath();
+        ctx.ellipse(bx - 10, my - flap, 12, 8, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(bx + 10, my - flap, 12, 8, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f0e6ff';
+        ctx.beginPath();
+        ctx.ellipse(bx, my, 4, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (!b.activated) {
+          ctx.fillStyle = '#dfc8ff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🦋 Bò ngang đánh thức', bx, my - 18);
+        }
+        ctx.restore();
+      }
+    }
+
+    if (hasFirefly) {
+      const fx = fireflyPos.x - camX;
+      const fy = fireflyPos.y;
+      const g = ctx.createRadialGradient(fx, fy, 3, fx, fy, 42);
+      g.addColorStop(0, 'rgba(255, 244, 150, 0.95)');
+      g.addColorStop(1, 'rgba(255, 244, 150, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fffde0';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (hasLadybug) {
+      drawLadybugSprite(ladybugPos.x - camX, ladybugPos.y, 0.95);
+    }
+  }
+
+  function drawLadybugSprite(x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#e8384f';
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#1b1d2b';
+    ctx.beginPath();
+    ctx.arc(8, -2, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-4, -5, 2, 0, Math.PI * 2);
+    ctx.arc(2, -6, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawItems() {
+    const icons = { dew: '💧', moon: '⏳', honey: '🍯', chime: '🔔', star: '🌟' };
+    const glows = {
+      dew: 'rgba(107,232,255,0.45)',
+      moon: 'rgba(220,235,255,0.5)',
+      honey: 'rgba(255,200,87,0.5)',
+      chime: 'rgba(126,242,200,0.5)',
+      star: 'rgba(255,228,107,0.65)'
+    };
+    for (const it of runItems) {
+      if (it.collected) continue;
+      const ix = it.x - camX;
+      if (ix < -40 || ix > W + 40) continue;
+      const iy = it.y + Math.sin(it.bob) * 5;
+      const g = ctx.createRadialGradient(ix, iy, 2, ix, iy, 22);
+      g.addColorStop(0, glows[it.type]);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(ix, iy, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = it.type === 'star' ? '24px sans-serif' : '21px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[it.type], ix, iy);
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function drawGoalHome() {
+    const hx = lvl.length - camX;
+    if (hx > W + 160) return;
+    const glow = ctx.createRadialGradient(hx, GROUND_Y - 40, 10, hx, GROUND_Y - 40, 120);
+    glow.addColorStop(0, 'rgba(255, 214, 112, 0.45)');
+    glow.addColorStop(1, 'rgba(255, 214, 112, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(hx, GROUND_Y - 40, 120, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#8c5338';
+    ctx.beginPath();
+    ctx.roundRect(hx - 48, GROUND_Y - 76, 96, 76, 8);
+    ctx.fill();
+    ctx.fillStyle = '#d95d4c';
+    ctx.beginPath();
+    ctx.moveTo(hx - 62, GROUND_Y - 70);
+    ctx.lineTo(hx, GROUND_Y - 122);
+    ctx.lineTo(hx + 62, GROUND_Y - 70);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffe38f';
+    ctx.beginPath();
+    ctx.roundRect(hx - 18, GROUND_Y - 46, 36, 46, [18, 18, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = '#fff5cc';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏡 NHÀ ẤM', hx, GROUND_Y - 130);
+  }
+
+  // Draws back-layer special outfit effects (auras, wings, capes) behind shell
+  function drawOutfitBack(c, sx, sy, outfitId) {
+    if (!outfitId || outfitId === 'none') return;
+    c.save();
+    c.translate(sx, sy);
+
+    if (outfitId === 'starlight') {
+      // Starlight aura + flowing royal cape
+      const g = c.createRadialGradient(0, 0, 8, 0, 0, 34);
+      g.addColorStop(0, 'rgba(255, 224, 115, 0.38)');
+      g.addColorStop(1, 'rgba(80, 120, 255, 0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 34, 0, Math.PI * 2);
+      c.fill();
+
+      const wave = Math.sin(globalTime * 6) * 3;
+      c.fillStyle = '#2b3d8f';
+      c.strokeStyle = '#ffd470';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-4, -10);
+      c.quadraticCurveTo(-22, -4 + wave, -30, 12 + wave * 0.7);
+      c.lineTo(-14, 14);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    } else if (outfitId === 'dreammoth') {
+      // Glowing moth wings flapping softly behind shell
+      const flap = Math.sin(globalTime * 5.2) * 5;
+      const wg = c.createRadialGradient(-8, -4, 4, -8, -4, 34);
+      wg.addColorStop(0, 'rgba(198, 154, 255, 0.42)');
+      wg.addColorStop(1, 'rgba(130, 90, 220, 0)');
+      c.fillStyle = wg;
+      c.beginPath();
+      c.arc(-4, -2, 34, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = 'rgba(186, 142, 255, 0.85)';
+      c.strokeStyle = '#f2e6ff';
+      c.lineWidth = 1.3;
+      // Upper wing
+      c.beginPath();
+      c.ellipse(-18, -11 - flap * 0.6, 16, 9, -0.45, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // Lower wing
+      c.fillStyle = 'rgba(134, 198, 255, 0.78)';
+      c.beginPath();
+      c.ellipse(-16, 2 + flap * 0.3, 11, 6.5, 0.25, 0, Math.PI * 2);
+      c.fill();
+    } else if (outfitId === 'voltbeetle') {
+      // Cyan electric halo behind shell
+      const vg = c.createRadialGradient(0, 0, 12, 0, 0, 32);
+      vg.addColorStop(0, 'rgba(98, 255, 226, 0.36)');
+      vg.addColorStop(1, 'rgba(40, 180, 220, 0)');
+      c.fillStyle = vg;
+      c.beginPath();
+      c.arc(0, 0, 32, 0, Math.PI * 2);
+      c.fill();
+    } else if (outfitId === 'sakura') {
+      // Soft pink blossom aura
+      const sg = c.createRadialGradient(0, 0, 10, 0, 0, 34);
+      sg.addColorStop(0, 'rgba(255, 166, 209, 0.42)');
+      sg.addColorStop(1, 'rgba(255, 140, 190, 0)');
+      c.fillStyle = sg;
+      c.beginPath();
+      c.arc(0, 0, 34, 0, Math.PI * 2);
+      c.fill();
+      // Orbiting sakura petals
+      for (let i = 0; i < 4; i++) {
+        const a = globalTime * 1.9 + i * (Math.PI / 2);
+        const px = Math.cos(a) * 24;
+        const py = Math.sin(a) * 18;
+        c.fillStyle = '#ffb3d9';
+        c.beginPath();
+        c.ellipse(px, py, 4.2, 2.3, a, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else if (outfitId === 'dawnherald') {
+      // Rotating sunrise halo + glowing golden wings
+      const dg = c.createRadialGradient(0, 0, 8, 0, 0, 40);
+      dg.addColorStop(0, 'rgba(255, 232, 130, 0.6)');
+      dg.addColorStop(0.55, 'rgba(255, 138, 107, 0.25)');
+      dg.addColorStop(1, 'rgba(255, 138, 107, 0)');
+      c.fillStyle = dg;
+      c.beginPath();
+      c.arc(0, 0, 40, 0, Math.PI * 2);
+      c.fill();
+
+      // Sunburst rays
+      c.save();
+      c.rotate(globalTime * 0.9);
+      c.strokeStyle = 'rgba(255, 224, 128, 0.55)';
+      c.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * 19, Math.sin(a) * 19);
+        c.lineTo(Math.cos(a) * 28, Math.sin(a) * 28);
+        c.stroke();
+      }
+      c.restore();
+
+      // Golden dawn wing
+      const wf = Math.sin(globalTime * 5.8) * 4;
+      c.fillStyle = 'rgba(255, 212, 102, 0.9)';
+      c.beginPath();
+      c.moveTo(-8, -4);
+      c.quadraticCurveTo(-30, -22 - wf, -26, -2);
+      c.quadraticCurveTo(-22, 10, -8, 6);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // Draws front-layer outfit accents (lightning arcs, star pins, armor plates) over shell
+  function drawOutfitFront(c, sx, sy, outfitId) {
+    if (!outfitId || outfitId === 'none') return;
+    c.save();
+    c.translate(sx, sy);
+
+    if (outfitId === 'starlight') {
+      // Twinkling tiny stars orbiting front
+      for (let i = 0; i < 3; i++) {
+        const a = globalTime * 2.4 + i * 2.1;
+        const px = Math.cos(a) * 21;
+        const py = Math.sin(a) * 14;
+        c.fillStyle = '#fff3a1';
+        c.beginPath();
+        c.arc(px, py, 2.2, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else if (outfitId === 'voltbeetle') {
+      // Metallic armor trim + crackling electric arcs
+      c.strokeStyle = '#73ffe4';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 0, 18.5, -2.4, 0.5);
+      c.stroke();
+
+      // Animated lightning zigzag
+      const phase = Math.floor(globalTime * 14) % 3;
+      c.strokeStyle = '#c8fff5';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      const ox = (phase - 1) * 6;
+      c.moveTo(-14 + ox, -16);
+      c.lineTo(-7 + ox, -10);
+      c.lineTo(-11 + ox, -4);
+      c.lineTo(-3 + ox, 2);
+      c.stroke();
+    } else if (outfitId === 'sakura') {
+      // Blossom crest on shell side
+      c.fillStyle = '#ff9ec7';
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5 + globalTime * 0.4;
+        c.beginPath();
+        c.arc(8 + Math.cos(a) * 4, -5 + Math.sin(a) * 4, 2.6, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = '#ffe27a';
+      c.beginPath();
+      c.arc(8, -5, 2, 0, Math.PI * 2);
+      c.fill();
+    } else if (outfitId === 'dawnherald') {
+      // Radiant golden ring accent
+      c.strokeStyle = 'rgba(255, 240, 160, 0.85)';
+      c.lineWidth = 1.8;
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.arc(0, 0, 21, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    c.restore();
+  }
+
+  function drawSnailSprite(c, x, y, shellId, hatId, outfitId, retract, phase, opts = {}) {
+    const sh = SHELLS.find(s => s.id === shellId) || SHELLS[0];
+    c.save();
+    c.translate(x, y);
+
+    if (opts.invuln && Math.floor(globalTime * 16) % 2 === 0) {
+      c.globalAlpha = 0.55;
+    }
+
+    if (opts.honey) {
+      c.fillStyle = 'rgba(255, 208, 82, 0.35)';
+      c.beginPath();
+      c.ellipse(0, -4, 30, 8, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    if (opts.dash) {
+      c.strokeStyle = outfitId === 'voltbeetle' ? 'rgba(115, 255, 228, 0.95)' : 'rgba(141, 248, 208, 0.85)';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(6, -16, 26, -0.7, 0.7);
+      c.stroke();
+    }
+
+    const sy = -19 + retract * 5;
+    const sx = -4 + retract * 4;
+
+    // Special Outfit Back Layer (wings, cape, aura)
+    drawOutfitBack(c, sx, sy, outfitId);
+
+    // Body
+    const bodyExt = 1 - retract;
+    if (bodyExt > 0.04) {
+      const stretch = Math.sin(phase) * 2 * bodyExt;
+      c.fillStyle = '#f2d9b6';
+      c.beginPath();
+      c.ellipse(4 + 10 * bodyExt + stretch * 0.4, -7, 16 + 10 * bodyExt, 7.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      const hx = 12 + 16 * bodyExt;
+      const hy = -12 - 3 * bodyExt;
+      c.beginPath();
+      c.arc(hx, hy, 8.5 * (0.6 + 0.4 * bodyExt), 0, Math.PI * 2);
+      c.fill();
+
+      if (bodyExt > 0.35) {
+        c.strokeStyle = '#e0bf96';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(hx + 2, hy - 5);
+        c.lineTo(hx + 7, hy - 15 * bodyExt);
+        c.moveTo(hx - 2, hy - 5);
+        c.lineTo(hx + 1, hy - 14 * bodyExt);
+        c.stroke();
+
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(hx + 7, hy - 16 * bodyExt, 3.3, 0, Math.PI * 2);
+        c.arc(hx + 1, hy - 15 * bodyExt, 3.0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#182038';
+        c.beginPath();
+        c.arc(hx + 8, hy - 16 * bodyExt, 1.6, 0, Math.PI * 2);
+        c.arc(hx + 2, hy - 15 * bodyExt, 1.5, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Shell
+    if (sh.glow) {
+      c.shadowColor = sh.glow;
+      c.shadowBlur = 16;
+    }
+    c.fillStyle = sh.base;
+    c.beginPath();
+    c.arc(sx, sy, 17, 0, Math.PI * 2);
+    c.fill();
+    c.shadowBlur = 0;
+
+    c.strokeStyle = sh.rim;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(sx, sy, 16, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = sh.spiral;
+    c.lineWidth = 2.4;
+    c.beginPath();
+    for (let a = 0; a < Math.PI * 3.4; a += 0.25) {
+      const r = a * 1.3;
+      const px = sx + Math.cos(a) * r;
+      const py = sy + Math.sin(a) * r;
+      if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.stroke();
+
+    // Special Outfit Front Layer
+    drawOutfitFront(c, sx, sy, outfitId);
+
+    // Hat
+    drawHat(c, sx, sy - 16, hatId);
+
+    c.restore();
+  }
+
+  function drawHat(c, x, y, hatId) {
+    if (!hatId || hatId === 'none') return;
+    c.save();
+    c.translate(x, y);
+    if (hatId === 'leaf') {
+      c.strokeStyle = '#5bd684';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(0, 2);
+      c.quadraticCurveTo(2, -8, 9, -11);
+      c.stroke();
+      c.fillStyle = '#73eb9b';
+      c.beginPath();
+      c.ellipse(7, -10, 7, 4, -0.4, 0, Math.PI * 2);
+      c.fill();
+    } else if (hatId === 'mushroom') {
+      c.fillStyle = '#e8455c';
+      c.beginPath();
+      c.arc(0, 2, 11, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(-4, -3, 2.2, 0, Math.PI * 2);
+      c.arc(4, -4, 2, 0, Math.PI * 2);
+      c.fill();
+    } else if (hatId === 'flower') {
+      const cols = ['#ff9ec7', '#ffe27a', '#ff82b2'];
+      [-7, 0, 7].forEach((ox, i) => {
+        c.fillStyle = cols[i];
+        c.beginPath();
+        c.arc(ox, -2, 4.5, 0, Math.PI * 2);
+        c.fill();
+      });
+    } else if (hatId === 'straw') {
+      c.fillStyle = '#f2cf7e';
+      c.beginPath();
+      c.ellipse(0, 1, 16, 4, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.roundRect(-9, -8, 18, 9, [6, 6, 0, 0]);
+      c.fill();
+      c.fillStyle = '#d9534f';
+      c.fillRect(-9, -2, 18, 2.5);
+    } else if (hatId === 'witch') {
+      c.fillStyle = '#382461';
+      c.beginPath();
+      c.ellipse(0, 1, 16, 4, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(-10, 1);
+      c.lineTo(2, -20);
+      c.lineTo(10, 1);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#ffd470';
+      c.fillRect(-9, -3, 18, 3);
+      // Tiny magic glint on tip
+      c.fillStyle = `rgba(255, 232, 130, ${0.5 + 0.5 * Math.sin(globalTime * 5)})`;
+      c.beginPath();
+      c.arc(2, -21, 2.3, 0, Math.PI * 2);
+      c.fill();
+    } else if (hatId === 'firefly_halo') {
+      c.strokeStyle = 'rgba(255, 236, 130, 0.65)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(0, -6, 14, 4.5, 0, 0, Math.PI * 2);
+      c.stroke();
+      for (let i = 0; i < 3; i++) {
+        const a = globalTime * 3 + i * (Math.PI * 2 / 3);
+        const fx = Math.cos(a) * 14;
+        const fy = -6 + Math.sin(a) * 4.5;
+        c.fillStyle = '#fff7a8';
+        c.beginPath();
+        c.arc(fx, fy, 2.6, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  function drawHazardsOverlay() {
+    if (windState && windState.active) {
+      ctx.save();
+      const dir = windState.dir;
+      ctx.strokeStyle = dir < 0 ? 'rgba(180, 215, 255, 0.42)' : 'rgba(126, 242, 200, 0.48)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 16; i++) {
+        const speed = dir < 0 ? -420 : 480;
+        const wx = ((i * 173 + globalTime * speed) % (W + 120) + (W + 120)) % (W + 120) - 60;
+        const wy = 90 + (i * 47) % (GROUND_Y - 110);
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + dir * 55, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (owlState && owlState.phase !== 'idle') {
+      const sx = snail.x - camX;
+      ctx.save();
+      if (owlState.phase === 'warn' || owlState.phase === 'gap') {
+        const isFeint1 = owlState.type === 'feint' && owlState.phase === 'warn';
+        const badgeColor = isFeint1 ? '#c89eff' : owlState.type === 'twin' ? '#ff935c' : '#ffd470';
+        const label =
+          owlState.phase === 'gap'
+            ? (owlState.type === 'feint' ? '🦉 LAO THẬT!' : '🦉×2 LƯỢT 2!')
+            : owlState.type === 'twin'
+              ? '🦉×2 SONG CÚ SẮP LAO!'
+              : owlState.type === 'feint'
+                ? '🦉? CÚ GIẢ ĐÒN (Bóng tím — lượt 1 vô hại!)'
+                : '🦉 CHIM CÚ SẮP LAO!';
+
+        ctx.fillStyle = isFeint1 ? 'rgba(185, 130, 255, 0.14)' : 'rgba(255, 210, 100, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(W - 80, 40);
+        ctx.lineTo(sx - 65, GROUND_Y);
+        ctx.lineTo(sx + 65, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        drawAlertBanner(label, badgeColor, 76);
+        drawOwlSprite(W - 95, 92, isFeint1 ? 0.55 : 1, isFeint1);
+      } else if (owlState.phase === 'swoop1' || owlState.phase === 'swoop2') {
+        const p = 1 - owlState.phaseTime / 0.52;
+        const isFeintPass = owlState.type === 'feint' && owlState.phase === 'swoop1';
+        const ox = W + 60 - p * (W + 160);
+        const lowY = isFeintPass ? GROUND_Y - 165 : GROUND_Y - 36;
+        const oy = 70 + Math.sin(p * Math.PI) * (lowY - 70);
+        drawOwlSprite(ox, oy, isFeintPass ? 0.52 : 1, isFeintPass);
+      } else if (owlState.phase === 'scared') {
+        const p = 1 - owlState.phaseTime / 0.85;
+        drawOwlSprite(sx + 100, 180 - p * 230, 1 - p * 0.6, false);
+      }
+      ctx.restore();
+    }
+
+    if (catState) {
+      const catX = Math.min(W - 110, Math.max(120, snail.x - camX + 210));
+      const catY = GROUND_Y - 26;
+      if (catSleepTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = '#25213b';
+        ctx.beginPath();
+        ctx.ellipse(catX, GROUND_Y - 12, 26, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d7bdff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        const zOff = (globalTime * 18) % 18;
+        ctx.fillText('Zzz 🦋', catX, GROUND_Y - 32 - zOff);
+        ctx.restore();
+      } else if (catState.phase === 'warn' || catState.phase === 'gaze') {
+        ctx.save();
+        ctx.fillStyle = '#18142b';
+        ctx.beginPath();
+        ctx.arc(catX, catY + 8, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(catX - 18, catY - 4); ctx.lineTo(catX - 14, catY - 24); ctx.lineTo(catX - 3, catY - 10);
+        ctx.moveTo(catX + 18, catY - 4); ctx.lineTo(catX + 14, catY - 24); ctx.lineTo(catX + 3, catY - 10);
+        ctx.fill();
+
+        const isGaze = catState.phase === 'gaze';
+        ctx.fillStyle = isGaze ? '#ff4d5a' : '#ffd452';
+        ctx.shadowColor = isGaze ? '#ff4d5a' : '#ffd452';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.ellipse(catX - 8, catY + 2, 5, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(catX + 8, catY + 2, 5, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (isGaze) {
+          const gGrad = ctx.createLinearGradient(0, GROUND_Y - 70, 0, GROUND_Y);
+          gGrad.addColorStop(0, 'rgba(255, 77, 94, 0.05)');
+          gGrad.addColorStop(1, 'rgba(255, 77, 94, 0.28)');
+          ctx.fillStyle = gGrad;
+          ctx.fillRect(0, GROUND_Y - 72, W, 72);
+          drawAlertBanner('🐱 MÈO ĐANG QUÉT! (Xuyên Tán Lá — Rụt Vỏ!)', '#ff6b7a', 112);
+        } else {
+          drawAlertBanner('🐱 MÈO RÌNH SẮP NHÌN! (Tán lá không che được)', '#ffbe5c', 112);
+        }
+        ctx.restore();
+      }
+    }
+
+    if (lvl && lvl.fog) {
+      const sx = snail.x - camX;
+      const sy = snail.y - 20;
+      const baseRadius = hasFirefly ? 345 : 155;
+      const radius = save.outfit === 'dawnherald' ? baseRadius * 1.2 : baseRadius;
+      const fogGrad = ctx.createRadialGradient(sx + (hasFirefly ? 60 : 0), sy, radius * 0.25, sx + (hasFirefly ? 60 : 0), sy, radius);
+      fogGrad.addColorStop(0, 'rgba(18, 16, 40, 0)');
+      fogGrad.addColorStop(0.65, `rgba(18, 16, 40, ${lvl.fog * 0.55})`);
+      fogGrad.addColorStop(1, `rgba(15, 13, 34, ${lvl.fog})`);
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawOwlSprite(x, y, alpha, isPhantom) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    const flap = Math.sin(globalTime * 18) * 14;
+    ctx.fillStyle = isPhantom ? '#9e6bff' : '#6b4738';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-28, -22 + flap, -46, -4 + flap);
+    ctx.quadraticCurveTo(-22, 12, 0, 8);
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(28, -22 + flap, 46, -4 + flap);
+    ctx.quadraticCurveTo(22, 12, 0, 8);
+    ctx.fill();
+    ctx.fillStyle = isPhantom ? '#c39eff' : '#8f624e';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isPhantom ? '#f3e5ff' : '#ffe45c';
+    ctx.beginPath();
+    ctx.arc(-6, -4, 4.5, 0, Math.PI * 2);
+    ctx.arc(6, -4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#181426';
+    ctx.beginPath();
+    ctx.arc(-6, -4, 2, 0, Math.PI * 2);
+    ctx.arc(6, -4, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAlertBanner(text, color, y) {
+    ctx.save();
+    ctx.font = 'bold 13px sans-serif';
+    const tw = ctx.measureText(text).width + 26;
+    ctx.fillStyle = 'rgba(10, 15, 34, 0.86)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - tw / 2, y - 14, tw, 28, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.fillText(text, W / 2, y + 4);
+    ctx.restore();
+  }
+
+  function drawProgressMinimap() {
+    const barW = 240;
+    const bx = W / 2 - barW / 2;
+    const by = H - 36;
+    const prog = Math.max(0, Math.min(1, snail.x / lvl.length));
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 16, 36, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW, 8, 4);
+    ctx.fill();
+    ctx.fillStyle = '#7ef2c8';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW * prog, 8, 4);
+    ctx.fill();
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🐌', bx + barW * prog, by + 4);
+    ctx.fillText('🏡', bx + barW + 12, by + 5);
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.translate(p.x - camX, p.y);
+      ctx.rotate(p.rot || 0);
+      if (p.shape === 'petal') {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.shape === 'star') {
+        ctx.beginPath();
+        ctx.moveTo(0, -p.size * 1.3);
+        ctx.lineTo(p.size * 0.45, -p.size * 0.45);
+        ctx.lineTo(p.size * 1.3, 0);
+        ctx.lineTo(p.size * 0.45, p.size * 0.45);
+        ctx.lineTo(0, p.size * 1.3);
+        ctx.lineTo(-p.size * 0.45, p.size * 0.45);
+        ctx.lineTo(-p.size * 1.3, 0);
+        ctx.lineTo(-p.size * 0.45, -p.size * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.shape === 'spark') {
+        ctx.fillRect(-p.size, -1.2, p.size * 2, 2.4);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+
+  // =========================================================
+  // GRAPHICS UPGRADE: parallax layers, clouds, ground detail, post FX
+  // =========================================================
+  function hash1(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+  function drawBgClouds(dawnProg) {
+    const tint = dawnProg > 0.4 ? '255,190,160' : '150,170,230';
+    const span = W + 400;
+    for (let i = 0; i < 5; i++) {
+      const w = 160 + hash1(i) * 120;
+      const x = (((i * 260 + globalTime * (5 + i * 1.5) - camX * (0.06 + i * 0.01)) % span) + span) % span - 200;
+      const y = 40 + hash1(i + 9) * 130;
+      ctx.save();
+      ctx.translate(x, y); ctx.scale(1, 0.28); ctx.translate(-x, -y);
+      const g = ctx.createRadialGradient(x, y, 4, x, y, w * 0.5);
+      g.addColorStop(0, `rgba(${tint},0.17)`);
+      g.addColorStop(1, `rgba(${tint},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, w * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBgLayers(theme, dawnProg) {
+    // Moon halo
+    const mx = W - 130 - camX * 0.03;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(mx, 86, 20, mx, 86, 130);
+    halo.addColorStop(0, `rgba(255,240,190,${0.2 * (1 - dawnProg * 0.6)})`);
+    halo.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(mx - 130, 0, 260, 230);
+    ctx.restore();
+
+    drawBgClouds(dawnProg);
+    if (lvl && lvl.rooftop) return;
+
+    const pal = {
+      garden: ['#0f1b3a', '#0b1530'], lake: ['#0d2742', '#0a1f36'],
+      mist: ['#1b1637', '#140f2b'], dawn: ['#1c1840', '#150f33']
+    }[theme] || ['#0f1b3a', '#0b1530'];
+    const warm = theme === 'dawn' ? dawnProg : dawnProg * 0.4;
+    const layers = [
+      { par: 0.32, base: GROUND_Y - 6, hMin: 54, hMax: 96, gap: 70, col: pal[0] },
+      { par: 0.55, base: GROUND_Y, hMin: 40, hMax: 72, gap: 52, col: pal[1] }
+    ];
+    for (const L of layers) {
+      ctx.fillStyle = lerpColor(L.col, '#4a2447', warm * 0.5);
+      ctx.strokeStyle = ctx.fillStyle;
+      const first = Math.floor((camX * L.par) / L.gap) - 1;
+      const count = Math.ceil(W / L.gap) + 3;
+      for (let k = 0; k < count; k++) {
+        const i = first + k;
+        const sx = i * L.gap - camX * L.par;
+        const hh = L.hMin + hash1(i + L.par * 10) * (L.hMax - L.hMin);
+        const t = hash1(i * 3.7 + L.par);
+        const b = L.base;
+        if (theme === 'lake') {
+          ctx.lineWidth = 2;
+          for (let j = 0; j < 5; j++) {
+            const rh = hh * (0.55 + hash1(i * 9 + j) * 0.45);
+            const rx = sx + j * 7 - 14;
+            const sw = Math.sin(globalTime * 1.2 + rx * 0.02 + j) * 3;
+            ctx.beginPath(); ctx.moveTo(rx, b); ctx.quadraticCurveTo(rx + sw * 0.4, b - rh * 0.5, rx + sw, b - rh); ctx.stroke();
+            if (j % 2 === 0) { ctx.beginPath(); ctx.ellipse(rx + sw, b - rh - 5, 2.6, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else if (t > 0.5) {
+          ctx.beginPath(); ctx.moveTo(sx - 22, b); ctx.lineTo(sx, b - hh * 0.75); ctx.lineTo(sx + 22, b); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sx - 15, b - hh * 0.35); ctx.lineTo(sx, b - hh); ctx.lineTo(sx + 15, b - hh * 0.35); ctx.fill();
+        } else {
+          ctx.fillRect(sx - 3, b - hh * 0.45, 6, hh * 0.45);
+          ctx.beginPath();
+          ctx.arc(sx, b - hh * 0.65, hh * 0.32, 0, Math.PI * 2);
+          ctx.arc(sx - hh * 0.22, b - hh * 0.47, hh * 0.22, 0, Math.PI * 2);
+          ctx.arc(sx + hh * 0.22, b - hh * 0.47, hh * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    if (theme === 'lake') {
+      ctx.fillStyle = 'rgba(255,243,196,0.25)';
+      for (let j = 0; j < 6; j++) {
+        const w = 30 - j * 3 + Math.sin(globalTime * 2 + j) * 4;
+        ctx.fillRect(mx - w / 2, GROUND_Y - 32 + j * 5, w, 2);
+      }
+    }
+
+    const fg = ctx.createLinearGradient(0, GROUND_Y - 80, 0, GROUND_Y);
+    const fogRGB = theme === 'dawn' ? '255,176,128' : '140,165,230';
+    const fogA = theme === 'dawn' ? 0.06 + 0.2 * dawnProg : (theme === 'mist' ? 0.26 : 0.1);
+    fg.addColorStop(0, `rgba(${fogRGB},0)`);
+    fg.addColorStop(1, `rgba(${fogRGB},${fogA})`);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, GROUND_Y - 80, W, 80);
+  }
+
+  function drawAmbientGlow() {
+    const warm = lvl && CHAPTERS[lvl.chapter - 1].theme === 'dawn';
+    const span = W + 100;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++) {
+      const bx = hash1(i * 5.1) * (W + 200);
+      const x = (((bx - camX * 0.8 + Math.sin(globalTime * 0.6 + i) * 24) % span) + span) % span - 50;
+      const y = GROUND_Y - 30 - hash1(i * 2.3) * 190 + Math.sin(globalTime * 0.9 + i * 2) * 12;
+      const a = 0.12 + 0.28 * Math.max(0, Math.sin(globalTime * 1.7 + i * 1.9));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 8);
+      g.addColorStop(0, warm ? `rgba(255,200,170,${a})` : `rgba(160,210,255,${a})`);
+      g.addColorStop(1, 'rgba(160,210,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 8, y - 8, 16, 16);
+    }
+    ctx.restore();
+  }
+
+  function drawGroundExtras() {
+    const isRoof = lvl && lvl.rooftop;
+    const lg = ctx.createLinearGradient(0, GROUND_Y - 14, 0, GROUND_Y + 2);
+    lg.addColorStop(0, isRoof ? 'rgba(255,170,140,0)' : 'rgba(120,255,200,0)');
+    lg.addColorStop(1, isRoof ? 'rgba(255,170,140,0.18)' : 'rgba(120,255,200,0.16)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, GROUND_Y - 14, W, 16);
+
+    const step = 26;
+    const first = Math.floor(camX / step) - 1;
+    const flowerCols = ['#ff9ec4', '#c9b0ff', '#fff2c9'];
+    for (let i = first; i < first + Math.ceil(W / step) + 3; i++) {
+      const sx = i * step - camX;
+      const h = hash1(i);
+      if (isRoof) {
+        ctx.fillStyle = 'rgba(20,8,16,0.25)';
+        ctx.fillRect(sx + 6, GROUND_Y + 30 + (((i % 3) + 3) % 3) * 18, 14, 3);
+        continue;
+      }
+      const sway = Math.sin(globalTime * 1.6 + i * 0.7) * 2.5;
+      ctx.strokeStyle = h > 0.5 ? '#5fc293' : '#2f7f5d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx + 5, GROUND_Y);
+      ctx.quadraticCurveTo(sx + 6 + sway * 0.5, GROUND_Y - 8, sx + 8 + sway, GROUND_Y - 12 - h * 9);
+      ctx.stroke();
+      if (h > 0.86) {
+        const fx = sx + 16 + sway * 0.4;
+        ctx.strokeStyle = '#2f7f5d';
+        ctx.beginPath(); ctx.moveTo(fx, GROUND_Y); ctx.lineTo(fx, GROUND_Y - 14); ctx.stroke();
+        ctx.fillStyle = flowerCols[i % 3 < 0 ? 0 : i % 3 === 0 ? 0 : (i % 3 + 3) % 3];
+        ctx.beginPath(); ctx.arc(fx, GROUND_Y - 16, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe28a';
+        ctx.beginPath(); ctx.arc(fx, GROUND_Y - 16, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (h < 0.3) {
+        ctx.fillStyle = 'rgba(160,190,200,0.18)';
+        ctx.beginPath(); ctx.ellipse(sx + 10, GROUND_Y + 22 + h * 60, 4 + h * 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    drawAmbientGlow();
+  }
+
+  function drawPostFx() {
+    const dawnProg = Math.max(0, Math.min(1, 1 - timeLeft / maxTime));
+    if (dawnProg > 0.4) {
+      const sx0 = W * 0.82, sy0 = GROUND_Y + 75 - dawnProg * 120;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, GROUND_Y); ctx.clip();
+      ctx.globalCompositeOperation = 'lighter';
+      const k = (dawnProg - 0.4) / 0.6;
+      for (let r = 0; r < 6; r++) {
+        const a = -Math.PI * 0.9 + r * 0.22 + Math.sin(globalTime * 0.3 + r) * 0.03;
+        ctx.fillStyle = `rgba(255,200,130,${0.045 * k})`;
+        ctx.beginPath();
+        ctx.moveTo(sx0, sy0);
+        ctx.lineTo(sx0 + Math.cos(a - 0.05) * 900, sy0 + Math.sin(a - 0.05) * 900);
+        ctx.lineTo(sx0 + Math.cos(a + 0.05) * 900, sy0 + Math.sin(a + 0.05) * 900);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    const v = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, H * 0.95);
+    v.addColorStop(0, 'rgba(5,8,20,0)');
+    v.addColorStop(1, 'rgba(5,8,20,0.5)');
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function render() {
+    ctx.save();
+    if (screenShake > 0) {
+      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+
+    drawSkyAndBg();
+
+    if (lvl && snail) {
+      drawGround();
+      drawGroundExtras();
+      drawCanopies();
+      drawGatesAndPlates();
+      drawMushrooms();
+      drawThorns();
+      drawGoalHome();
+      drawBugs();
+      drawItems();
+
+      drawSnailSprite(ctx, snail.x - camX, snail.y, save.shell, save.hat, save.outfit, snail.retractAnim, snail.crawlPhase, {
+        honey: honeyTimer > 0,
+        dash: snail.dashTimer > 0,
+        invuln: snail.invulnTimer > 0
+      });
+
+      drawParticles();
+
+      for (const ft of floatTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090e20';
+        ctx.fillText(ft.text, ft.x - camX + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x - camX, ft.y);
+        ctx.restore();
+      }
+
+      drawHazardsOverlay();
+      drawPostFx();
+      drawProgressMinimap();
+
+      if (tipBannerTimer > 0 && gameState === 'playing') {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, tipBannerTimer);
+        drawAlertBanner(lvl.tip, '#9bf5d8', 48);
+        ctx.restore();
+      }
+    } else {
+      ctx.fillStyle = '#1b3b30';
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.fillStyle = '#3a7a5c';
+      ctx.fillRect(0, GROUND_Y - 3, W, 6);
+      drawSnailSprite(ctx, 210 + Math.sin(globalTime * 0.6) * 40, GROUND_Y, save.shell, save.hat, save.outfit, 0, globalTime * 4);
+    }
+
+    ctx.restore();
+  }
+
+  function lerpColor(a, b, t) {
+    const ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
+    const ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
+    const br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
+    const rr = Math.round(ar + (br - ar) * t);
+    const rg = Math.round(ag + (bg - ag) * t);
+    const rb = Math.round(ab + (bb - ab) * t);
+    return `rgb(${rr},${rg},${rb})`;
+  }
+
+  // =========================================================
+  // 8. HUD & UI CONTROLLERS (ENHANCED SHOP + STRICT LEVELS)
+  // =========================================================
+  function updateHud() {
+    if (!lvl) return;
+    const pct = Math.max(0, Math.min(100, (timeLeft / maxTime) * 100));
+    document.getElementById('dawnFill').style.width = `${pct}%`;
+    document.getElementById('dawnText').textContent = `${Math.ceil(timeLeft)}s`;
+    document.getElementById('hudDew').textContent = save.dew + levelDew;
+    document.getElementById('hudScore').textContent = score;
+
+    const chips = [];
+    const curOutfit = OUTFITS.find(o => o.id === save.outfit);
+    if (curOutfit && curOutfit.hudLabel) {
+      chips.push(`<span class="buff-chip outfit">${curOutfit.hudLabel}</span>`);
+    }
+    if (hasFirefly) chips.push('<span class="buff-chip">✨ Đom Đóm (+Tầm nhìn & Phản xạ)</span>');
+    if (hasLadybug) chips.push('<span class="buff-chip">🐞 Bọ Rùa (Đỡ 1 đòn • Đè đá x2)</span>');
+    if (chimes > 0) chips.push(`<span class="buff-chip">🔔 Chuông Gió ×${chimes}</span>`);
+    if (honeyTimer > 0) chips.push(`<span class="buff-chip warn">🍯 Mật Hoa ${honeyTimer.toFixed(1)}s</span>`);
+    if (catSleepTimer > 0) chips.push(`<span class="buff-chip">🦋 Mèo Ngủ ${catSleepTimer.toFixed(1)}s</span>`);
+    if (windState && windState.active) {
+      chips.push(windState.dir < 0
+        ? '<span class="buff-chip warn">💨 Gió Ngược! (Rụt vỏ bám đất)</span>'
+        : '<span class="buff-chip warn">💨 Gió Thuận! (Phanh trước gai)</span>');
+    }
+    document.getElementById('buffBar').innerHTML = chips.join('');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastT);
+    window._toastT = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function closeAllOverlays() {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.remove('active'));
+  }
+
+  function updateMenuStats() {
+    save.unlockedLevel = computeUnlockedLevel(save.stars);
+    const totalStars = Object.values(save.stars).reduce((s, v) => s + v, 0);
+    const cleared = Object.keys(save.stars).filter(k => save.stars[k] >= 1).length;
+    document.getElementById('menuStars').textContent = totalStars;
+    document.getElementById('menuDew').textContent = save.dew;
+    document.getElementById('menuCleared').textContent = cleared;
+    const nextLvl = Math.min(LEVELS.length, save.unlockedLevel);
+    document.getElementById('btnContinue').textContent = cleared > 0 ? `▶ Chơi tiếp (Màn ${nextLvl})` : '▶ Bắt đầu Màn 1';
+    const soundLabel = save.sound ? '🔊' : '🔇';
+    document.getElementById('btnSoundHud').textContent = soundLabel;
+    document.getElementById('btnSoundMenu').textContent = `${soundLabel} Âm thanh`;
+  }
+
+  function renderChapters() {
+    save.unlockedLevel = computeUnlockedLevel(save.stars);
+    const box = document.getElementById('chaptersContainer');
+    box.innerHTML = '';
+    for (const ch of CHAPTERS) {
+      const block = document.createElement('div');
+      block.className = 'chapter-block';
+      block.innerHTML = `<div class="chapter-title"><span>${ch.name}</span><span class="chapter-desc">${ch.desc}</span></div><div class="level-grid"></div>`;
+      const grid = block.querySelector('.level-grid');
+      LEVELS.filter(l => l.chapter === ch.id).forEach(l => {
+        const unlocked = l.id <= save.unlockedLevel;
+        const st = save.stars[String(l.id)] || 0;
+        const isNextTarget = unlocked && st === 0 && l.id === save.unlockedLevel;
+        const btn = document.createElement('button');
+        btn.className = 'lvl-btn' + (st > 0 ? ' completed' : '') + (!unlocked ? ' locked' : '') + (isNextTarget ? ' current-next' : '');
+        btn.innerHTML = `
+          <span class="lvl-num">${unlocked ? `Màn ${l.id}` : `🔒 Màn ${l.id}`}</span>
+          <span class="lvl-name">${l.name}</span>
+          <span class="lvl-stars">${st > 0 ? '⭐'.repeat(st) + '☆'.repeat(3 - st) : (unlocked ? '▶ Sẵn sàng' : `Qua Màn ${l.id - 1}`)}</span>
+        `;
+        btn.onclick = () => {
+          if (!unlocked) {
+            AudioFX.locked();
+            showToast(`🔒 Hãy chơi xong Màn ${l.id - 1} để mở khóa Màn ${l.id}!`);
+            return;
+          }
+          startLevel(l.id - 1);
+        };
+        grid.appendChild(btn);
+      });
+      box.appendChild(block);
+    }
+  }
+
+  function renderGuide(tab = 'bugs') {
+    document.querySelectorAll('#guideTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    const list = GUIDE_DATA[tab] || GUIDE_DATA.bugs;
+    document.getElementById('guideContent').innerHTML = `<div class="guide-grid">${
+      list.map(g => `<div class="guide-item"><h4><span>${g.title}</span><span class="guide-tag">${g.tag}</span></h4><p>${g.desc}</p></div>`).join('')
+    }</div>`;
+  }
+
+  // Shop / Wardrobe state with live item info & try-on preview
+  let currentWTab = 'shells';
+  let inspectedItemId = save.shell;
+
+  function getTabConfig(tab) {
+    if (tab === 'shells') return { list: SHELLS, ownedKey: 'ownedShells', eqKey: 'shell' };
+    if (tab === 'hats') return { list: HATS, ownedKey: 'ownedHats', eqKey: 'hat' };
+    return { list: OUTFITS, ownedKey: 'ownedOutfits', eqKey: 'outfit' };
+  }
+
+  function renderWardrobe(tab = currentWTab, selectId = null) {
+    currentWTab = tab;
+    const cfg = getTabConfig(tab);
+    if (selectId) inspectedItemId = selectId;
+    else if (!cfg.list.some(x => x.id === inspectedItemId)) inspectedItemId = save[cfg.eqKey];
+
+    document.getElementById('wardrobeDew').textContent = save.dew;
+    document.querySelectorAll('#wardrobeTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.wtab === tab));
+
+    const grid = document.getElementById('cosmeticGrid');
+    grid.innerHTML = '';
+
+    cfg.list.forEach(itemObj => {
+      const owned = save[cfg.ownedKey].includes(itemObj.id);
+      const eq = save[cfg.eqKey] === itemObj.id;
+      const isSelected = inspectedItemId === itemObj.id;
+      const isSpecial = tab === 'outfits' && itemObj.id !== 'none';
+
+      const card = document.createElement('div');
+      card.className = 'cos-card'
+        + (isSpecial ? ' special-card' : '')
+        + (eq ? ' equipped' : '')
+        + (isSelected ? ' selected' : '');
+
+      const swatchStyle = tab === 'shells'
+        ? `background:${itemObj.base};border-color:${itemObj.rim}`
+        : tab === 'outfits'
+          ? `background:${itemObj.swatchBg};border-color:rgba(255,224,138,0.55)`
+          : 'background:rgba(255,255,255,0.1)';
+      const iconText = tab === 'shells' ? '🐚' : itemObj.icon;
+
+      card.innerHTML = `
+        <div class="cos-swatch" style="${swatchStyle}">${iconText}</div>
+        <div class="cos-name">${itemObj.name}</div>
+        ${isSpecial ? '<span class="fx-pill">✨ Có hiệu ứng</span>' : ''}
+        <div class="cos-short">${itemObj.short}</div>
+        <div class="cos-price">${eq ? '✓ Đang dùng' : owned ? 'Đã sở hữu' : `💧 ${itemObj.price} Lá Sương`}</div>
+      `;
+      card.onclick = () => {
+        inspectedItemId = itemObj.id;
+        AudioFX.dew();
+        renderWardrobe(tab, itemObj.id);
+      };
+      grid.appendChild(card);
+    });
+
+    updateShopInfoPanel();
+    drawWardrobePreview();
+  }
+
+  function updateShopInfoPanel() {
+    const cfg = getTabConfig(currentWTab);
+    const itemObj = cfg.list.find(x => x.id === inspectedItemId) || cfg.list[0];
+    const owned = save[cfg.ownedKey].includes(itemObj.id);
+    const eq = save[cfg.eqKey] === itemObj.id;
+
+    document.getElementById('infoName').textContent = itemObj.name;
+    const rarEl = document.getElementById('infoRarity');
+    rarEl.textContent = itemObj.rarity;
+    rarEl.className = 'rarity-badge ' + (RARITY_CLASS[itemObj.rarity] || 'rar-common');
+
+    document.getElementById('infoDesc').textContent = itemObj.desc;
+    const effEl = document.getElementById('infoEffect');
+    effEl.className = 'info-effect' + (currentWTab === 'outfits' && itemObj.id !== 'none' ? ' special-fx' : '');
+    effEl.innerHTML = `<b>Công dụng:</b> ${itemObj.effect}`;
+
+    document.getElementById('previewBadge').textContent = eq ? '✓ Đang mặc' : '👀 Đang xem thử';
+
+    const btn = document.getElementById('btnShopAction');
+    if (eq) {
+      btn.className = 'btn secondary';
+      btn.textContent = '✓ Đang trang bị';
+      btn.onclick = null;
+    } else if (owned) {
+      btn.className = 'btn mint';
+      btn.textContent = currentWTab === 'outfits' ? '✨ Mặc trang phục này' : '✓ Trang bị ngay';
+      btn.onclick = () => {
+        save[cfg.eqKey] = itemObj.id;
+        persistSave();
+        AudioFX.bugJoin();
+        showToast(`Đã trang bị ${itemObj.name}!`);
+        renderWardrobe(currentWTab, itemObj.id);
+      };
+    } else {
+      btn.className = currentWTab === 'outfits' ? 'btn purple' : 'btn';
+      btn.textContent = `🛒 Mua ngay (${itemObj.price} 💧)`;
+      btn.onclick = () => {
+        if (save.dew >= itemObj.price) {
+          save.dew -= itemObj.price;
+          save[cfg.ownedKey].push(itemObj.id);
+          save[cfg.eqKey] = itemObj.id;
+          persistSave();
+          AudioFX.star();
+          showToast(`🎉 Đã mua & mặc ${itemObj.name}!`);
+          renderWardrobe(currentWTab, itemObj.id);
+          updateMenuStats();
+        } else {
+          AudioFX.locked();
+          showToast(`Cần thêm ${itemObj.price - save.dew} 💧 Lá Sương để mua ${itemObj.name}!`);
+        }
+      };
+    }
+
+    const shName = (SHELLS.find(s => s.id === save.shell) || SHELLS[0]).name;
+    const htName = (HATS.find(h => h.id === save.hat) || HATS[0]).name;
+    const outName = (OUTFITS.find(o => o.id === save.outfit) || OUTFITS[0]).name;
+    document.getElementById('equippedSummary').innerHTML =
+      `Đang mang: <b>${shName}</b> • <b>${htName}</b><br>Trang phục: <b style="color:#dfc4ff">${outName}</b>`;
+  }
+
+  function drawWardrobePreview() {
+    const pc = document.getElementById('previewCanvas');
+    const pctx = pc.getContext('2d');
+    pctx.clearRect(0, 0, pc.width, pc.height);
+
+    // Night floor in preview
+    pctx.fillStyle = '#245240';
+    pctx.fillRect(0, 120, pc.width, 30);
+    pctx.fillStyle = '#3e8564';
+    pctx.fillRect(0, 118, pc.width, 4);
+
+    // Preview inspected item live on the snail!
+    const prevShell = currentWTab === 'shells' ? inspectedItemId : save.shell;
+    const prevHat = currentWTab === 'hats' ? inspectedItemId : save.hat;
+    const prevOutfit = currentWTab === 'outfits' ? inspectedItemId : save.outfit;
+
+    // Animated ambient sparkles in preview for special outfits
+    if (prevOutfit !== 'none') {
+      pctx.save();
+      for (let i = 0; i < 6; i++) {
+        const t = (globalTime * 0.9 + i * 0.45) % 1.4;
+        const px = 110 - t * 68 + Math.sin(globalTime * 3 + i) * 12;
+        const py = 86 - t * 34 + Math.cos(globalTime * 2.5 + i) * 10;
+        pctx.globalAlpha = Math.max(0, 1 - t / 1.4);
+        pctx.fillStyle =
+          prevOutfit === 'starlight' ? '#ffe47a'
+            : prevOutfit === 'dreammoth' ? '#d8b4ff'
+              : prevOutfit === 'voltbeetle' ? '#73ffe4'
+                : prevOutfit === 'sakura' ? '#ff9ec7'
+                  : '#ffd170';
+        pctx.beginPath();
+        if (prevOutfit === 'sakura') pctx.ellipse(px, py, 4.5, 2.3, t * 4, 0, Math.PI * 2);
+        else pctx.arc(px, py, 2.8, 0, Math.PI * 2);
+        pctx.fill();
+      }
+      pctx.restore();
+    }
+
+    pctx.save();
+    pctx.scale(1.82, 1.82);
+    drawSnailSprite(pctx, 64, 65.5, prevShell, prevHat, prevOutfit, 0, globalTime * 3.2);
+    pctx.restore();
+  }
+
+  // =========================================================
+  // 9. INPUT HANDLING (1-BUTTON: MOUSE / TOUCH / KEYBOARD)
+  // =========================================================
+  function setHold(val) {
+    if (gameState !== 'playing') return;
+    if (val && !holding) AudioFX.shellIn();
+    if (!val && holding) AudioFX.shellOut();
+    holding = val;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    setHold(true);
+  });
+  window.addEventListener('pointerup', () => setHold(false));
+  window.addEventListener('pointercancel', () => setHold(false));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+      if (gameState === 'playing') {
+        e.preventDefault();
+        if (!e.repeat) setHold(true);
+      } else if (gameState === 'lose' && e.code === 'Space') {
+        e.preventDefault();
+        startLevel(currentLevelIdx);
+      }
+    } else if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (gameState === 'playing') pauseGame();
+      else if (gameState === 'paused') resumeGame();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+      setHold(false);
+    }
+  });
+
+  // UI Buttons
+  let guideReturnState = 'menu';
+
+  function openGuide(fromState) {
+    guideReturnState = fromState;
+    if (gameState === 'playing') {
+      gameState = 'paused';
+      holding = false;
+    }
+    renderGuide('bugs');
+    document.getElementById('guideOverlay').classList.add('active');
+  }
+
+  function pauseGame() {
+    if (gameState !== 'playing') return;
+    gameState = 'paused';
+    holding = false;
+    document.getElementById('pauseSub').textContent = `Màn ${lvl.id}: ${lvl.name}`;
+    document.getElementById('pauseOverlay').classList.add('active');
+  }
+
+  function resumeGame() {
+    closeAllOverlays();
+    gameState = 'playing';
+  }
+
+  function goMenu() {
+    closeAllOverlays();
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('controlHint').style.display = 'none';
+    gameState = 'menu';
+    lvl = null;
+    updateMenuStats();
+    document.getElementById('menuOverlay').classList.add('active');
+  }
+
+  document.getElementById('btnContinue').onclick = () => startLevel(Math.min(LEVELS.length, save.unlockedLevel) - 1);
+  document.getElementById('btnLevels').onclick = () => {
+    closeAllOverlays();
+    renderChapters();
+    document.getElementById('levelsOverlay').classList.add('active');
+  };
+  document.getElementById('btnCloseLevels').onclick = () => {
+    document.getElementById('levelsOverlay').classList.remove('active');
+    if (gameState === 'menu') document.getElementById('menuOverlay').classList.add('active');
+    else if (gameState === 'win') document.getElementById('winOverlay').classList.add('active');
+    else if (gameState === 'lose') document.getElementById('loseOverlay').classList.add('active');
+  };
+
+  document.getElementById('btnGuide').onclick = () => openGuide('menu');
+  document.getElementById('btnGuideInGame').onclick = () => openGuide('playing');
+  document.getElementById('btnGuidePause').onclick = () => openGuide('paused');
+  document.getElementById('btnGuideLose').onclick = () => openGuide('lose');
+  document.getElementById('btnCloseGuide').onclick = () => {
+    document.getElementById('guideOverlay').classList.remove('active');
+    if (guideReturnState === 'playing') gameState = 'playing';
+  };
+  document.querySelectorAll('#guideTabs .tab-btn').forEach(b => {
+    b.onclick = () => renderGuide(b.dataset.tab);
+  });
+
+  document.getElementById('btnWardrobe').onclick = () => {
+    closeAllOverlays();
+    renderWardrobe('outfits', save.outfit !== 'none' ? save.outfit : 'starlight');
+    document.getElementById('wardrobeOverlay').classList.add('active');
+  };
+  document.getElementById('btnCloseWardrobe').onclick = () => {
+    document.getElementById('wardrobeOverlay').classList.remove('active');
+    document.getElementById('menuOverlay').classList.add('active');
+  };
+  document.querySelectorAll('#wardrobeTabs .tab-btn').forEach(b => {
+    b.onclick = () => {
+      const tab = b.dataset.wtab;
+      const cfg = getTabConfig(tab);
+      const defId = tab === 'outfits' && save.outfit === 'none' ? 'starlight' : save[cfg.eqKey];
+      renderWardrobe(tab, defId);
+    };
+  });
+
+  function toggleSound() {
+    save.sound = !save.sound;
+    persistSave();
+    updateMenuStats();
+    showToast(save.sound ? '🔊 Đã bật âm thanh' : '🔇 Đã tắt âm thanh');
+  }
+  document.getElementById('btnSoundHud').onclick = toggleSound;
+  document.getElementById('btnSoundMenu').onclick = toggleSound;
+
+  document.getElementById('btnPause').onclick = pauseGame;
+  document.getElementById('btnResume').onclick = resumeGame;
+  document.getElementById('btnRestartPause').onclick = () => startLevel(currentLevelIdx);
+  document.getElementById('btnMenuPause').onclick = goMenu;
+
+  document.getElementById('btnNextLevel').onclick = () => {
+    if (currentLevelIdx + 1 < LEVELS.length) startLevel(currentLevelIdx + 1);
+    else {
+      closeAllOverlays();
+      renderChapters();
+      document.getElementById('levelsOverlay').classList.add('active');
+    }
+  };
+  document.getElementById('btnReplayWin').onclick = () => startLevel(currentLevelIdx);
+  document.getElementById('btnLevelsWin').onclick = () => {
+    closeAllOverlays();
+    renderChapters();
+    document.getElementById('levelsOverlay').classList.add('active');
+  };
+  document.getElementById('btnMenuWin').onclick = goMenu;
+
+  document.getElementById('btnShare').onclick = () => {
+    const w = window._lastWinSummary;
+    if (!w) return;
+    const totalStars = Object.values(save.stars).reduce((s, v) => s + v, 0);
+    const msg = `🐌🌙 Về Nhà Trước Bình Minh (Bản 20 Màn)\n🏆 Qua Màn ${w.level}: ${w.name}\n${'⭐'.repeat(w.stars)} | Điểm: ${w.score.toLocaleString('vi-VN')} | Còn ${w.time}s | Tổng sao: ${totalStars}/60`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(() => showToast('📋 Đã sao chép thành tích để chia sẻ!'))
+        .catch(() => showToast('📋 Thành tích: ' + w.score + ' điểm!'));
+    } else {
+      showToast('📋 Đã chuẩn bị thành tích: ' + w.score + ' điểm!');
+    }
+  };
+
+  document.getElementById('btnRetry').onclick = () => startLevel(currentLevelIdx);
+  document.getElementById('btnLevelsLose').onclick = () => {
+    closeAllOverlays();
+    renderChapters();
+    document.getElementById('levelsOverlay').classList.add('active');
+  };
+
+  // =========================================================
+  // 10. MAIN ANIMATION LOOP
+  // =========================================================
+  function loop(ts) {
+    if (!lastTimestamp) lastTimestamp = ts;
+    const dt = Math.min(0.05, (ts - lastTimestamp) / 1000);
+    lastTimestamp = ts;
+
+    update(dt);
+    render();
+    if (document.getElementById('wardrobeOverlay').classList.contains('active')) {
+      drawWardrobePreview();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  updateMenuStats();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
